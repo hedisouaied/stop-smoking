@@ -6,7 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.Room
-import androidx.sqlite.driver.NativeSQLiteDriver
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.stopsmoking.app.core.data.StopSmokingDatabase
 import com.stopsmoking.app.core.data.open
 import com.stopsmoking.app.core.platform.windowScene
@@ -59,7 +59,7 @@ fun mainViewController(): UIViewController {
 private fun iosContainer(): AppContainer {
     val folder = dataFolder()
     return AppContainer(
-        Room.databaseBuilder<StopSmokingDatabase>("$folder/${StopSmokingDatabase.NAME}").setDriver(NativeSQLiteDriver()).open(),
+        Room.databaseBuilder<StopSmokingDatabase>("$folder/${StopSmokingDatabase.NAME}").setDriver(BundledSQLiteDriver()).open(),
         PreferenceDataStoreFactory.createWithPath { "$folder/settings.preferences_pb".toPath() },
         NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
     )

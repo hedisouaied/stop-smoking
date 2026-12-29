@@ -27,8 +27,6 @@ kotlin {
             baseName = "Shared"
             isStatic = true
         }
-        // The database uses the SQLite that ships with iOS.
-        target.binaries.all { linkerOpts("-lsqlite3") }
     }
 
     compilerOptions { freeCompilerArgs.add("-Xexpect-actual-classes") }
@@ -49,15 +47,17 @@ kotlin {
             api(libs.datetime)
             api(libs.room.runtime)
             api(libs.datastore.core)
-            implementation(libs.sqlite.framework)
         }
         androidMain.dependencies {
             implementation(libs.activity.compose)
             implementation(libs.coroutines.android)
             implementation(libs.datastore)
+            implementation(libs.sqlite.framework)
         }
         iosMain.dependencies {
             implementation(libs.cryptography.cryptokit)
+            // iOS's own SQLite lacks functions that Room's driver for it refers to.
+            implementation(libs.sqlite.bundled)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
