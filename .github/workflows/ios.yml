@@ -1,0 +1,61 @@
+# Builds an unsigned IPA on a Mac. Sideloading tools sign it with the user's own Apple ID.
+name: iOS
+on:
+  workflow_dispatch:
+  push:
+    branches: [kotlin-multiplatform]
+    paths: [shared/**, iosApp/**, gradle/**, "*.kts", .github/workflows/ios.yml]
+permissions:
+  contents: read
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { cache-read-only: false }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+      - name: Tools
+        run: xcodebuild -version && brew install xcodegen
+      - name: Tests on an iPhone simulator
+        run: ./gradlew :shared:iosSimulatorArm64Test
+      - name: Build the app
+        run: |
+          cd iosApp && xcodegen
+          xcodebuild -project StopSmoking.xcodeproj -scheme StopSmoking -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package the IPA
+        run: |
+          mkdir -p out/Payload && cp -R iosApp/build/Build/Products/Release-iphoneos/StopSmoking.app out/Payload/
+          cd out && zip -qry StopSmoking-1.0.0-unsigned.ipa Payload && ls -la . Payload/StopSmoking.app
+      - name: Start it on a simulator
+        run: |
+          cd iosApp
+          xcodebuild -project StopSmoking.xcodeproj -scheme StopSmoking -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+          ID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; print(next(d['udid'] for v in json.load(sys.stdin)['devices'].values() for d in v if 'iPhone' in d['name']))")
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID"
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/StopSmoking.app
+          xcrun simctl launch "$ID" com.stopsmoking.app
+          sleep 25
+          xcrun simctl io "$ID" screenshot ../out/screenshot.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.stopsmoking.app
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: StopSmoking-iOS
+          path: |
+            out/*.ipa
+            out/*.png
+            shared/build/reports/tests

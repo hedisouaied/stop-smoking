@@ -3,9 +3,6 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
-    alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.ksp)
-    alias(libs.plugins.room)
 }
 
 // Signing data lives in keystore.properties, which is never committed. Without it the
@@ -60,35 +57,14 @@ android {
         compose = true
         buildConfig = true
     }
-    testOptions.unitTests.isIncludeAndroidResources = true
 }
 
-room {
-    schemaDirectory("$projectDir/schemas")
-}
-
+// Everything except the activity lives in :shared, which iOS uses too.
 dependencies {
-    implementation(libs.androidx.core)
+    implementation(project(":shared"))
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
-    implementation(libs.lifecycle.viewmodel.compose)
-    implementation(libs.navigation.compose)
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
-    implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
-    implementation(libs.compose.icons)
-    implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
-    ksp(libs.room.compiler)
-    implementation(libs.datastore)
-    implementation(libs.coroutines.android)
-    implementation(libs.serialization.json)
-
-    testImplementation(libs.junit)
-    testImplementation(libs.robolectric)
-    testImplementation(libs.coroutines.test)
-    testImplementation(libs.test.core)
-    testImplementation(libs.test.ext)
-
 }

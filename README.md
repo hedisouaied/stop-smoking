@@ -2,9 +2,9 @@
 
 *Your body deserves better.*
 
-A private, offline Android app for quitting cigarettes, chicha and vaping: smoke-free streaks, a recovery timeline
-with sources, money saved, badges and history. Kotlin, Jetpack Compose, Material 3, Room and DataStore.
-Android 13 or newer.
+A private, offline Android and iPhone app for quitting cigarettes, chicha and vaping: smoke-free streaks, a recovery timeline
+with sources, money saved, badges and history. Kotlin Multiplatform, Compose Multiplatform, Material 3, Room and DataStore.
+Android 13 or newer, iOS 16 or newer.
 
 It started as the smoking module of MY 2027 and is now a separate app: its own code, application ID
 (`com.stopsmoking.app`), database and signing key. The two apps can be installed side by side and share nothing.
@@ -21,10 +21,20 @@ To update, install the new file over the old app. Uninstalling deletes the recor
 Needs JDK 21, the Android SDK with platform 37.1, and `ANDROID_HOME` set (or `sdk.dir` in `local.properties`).
 
 ```
-./gradlew :app:testDebugUnitTest  # unit and integration tests
+./gradlew :shared:testAndroidHostTest  # unit and integration tests
 ./gradlew :app:assembleDebug      # installs beside the real app, with its own data
 ./gradlew :app:assembleRelease    # signed when keystore.properties exists
 ```
+
+## iPhone
+
+iOS apps can only be built on a Mac, so GitHub does it: **Actions > iOS > Run workflow**, then download
+`StopSmoking-iOS`. It runs the shared tests on a simulator and packs an unsigned IPA.
+
+A tool such as Sideloadly signs the IPA with an Apple ID and installs it from a computer. With a free Apple ID the app
+stops opening after 7 days; install it again over the old one, without deleting it, to keep the records.
+
+On a Mac: `cd iosApp && xcodegen`, then open `StopSmoking.xcodeproj`.
 
 ## Keep the signing key
 

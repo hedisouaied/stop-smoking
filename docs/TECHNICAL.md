@@ -2,7 +2,16 @@
 
 ## Structure
 
-One Gradle module, `com.stopsmoking.app`:
+| Module | Contents |
+|---|---|
+| `shared` | The whole app: `commonMain` for both systems, `androidMain` and `iosMain` for what differs |
+| `app` | Android: application, activity, launcher icon, signing |
+| `iosApp` | iOS: Swift entry point, icon, XcodeGen project |
+
+What differs between the systems: `Crypto`, `Biometrics`, `Platform.kt` (back button, file pickers) and where the files
+are opened. Backups are interchangeable; a test opens an Android 1.0.0 backup on both.
+
+Packages in `shared`:
 
 | Package | Contents |
 |---|---|
@@ -19,7 +28,7 @@ PIN setup on top of it. No statistic is stored; each is recalculated from record
 
 ## Database, version 1
 
-Exported schema: `app/schemas`. Instants are UTC milliseconds. Dates are ISO text, fixed in the local timezone when
+Exported schema: `shared/schemas`. Instants are UTC milliseconds. Dates are ISO text, fixed in the local timezone when
 recorded, so travelling never moves a record.
 
 | Table | Key points |
@@ -72,6 +81,7 @@ The lungs are drawn in code (`LungArt.kt`): one anatomy, four looks. Stages star
 
 - No `INTERNET` permission and no notifications. Cloud backup and device transfer are excluded. Release builds strip
   all log calls.
+- iOS: the data folder is excluded from backups, and a plain cover hides a locked app in the app switcher.
 - PIN: PBKDF2 hash with salt; pauses start at the fifth wrong attempt. A forgotten PIN cannot be recovered.
 - The lock returns after 15 seconds away, and hides the app in the recent-apps view.
 - Backup files: AES-256-GCM, key from the password (PBKDF2, 310,000 rounds). Restore validates everything first.

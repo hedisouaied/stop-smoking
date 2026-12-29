@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "StopSmoking"
-include(":app")
+include(":app", ":shared")
