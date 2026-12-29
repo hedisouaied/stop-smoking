@@ -1,0 +1,12 @@
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+local.properties
+.DS_Store
+# Signing material: back it up privately, never commit it
+keystore.properties
+keystore/
+# Large debug build: recreate it with ./gradlew assembleDebug
+dist/*-debug.apk
