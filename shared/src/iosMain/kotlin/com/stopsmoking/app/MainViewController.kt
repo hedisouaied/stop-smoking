@@ -9,6 +9,7 @@ import androidx.room.Room
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.stopsmoking.app.core.data.StopSmokingDatabase
 import com.stopsmoking.app.core.data.open
+import com.stopsmoking.app.core.notifications.IosNotifications
 import com.stopsmoking.app.core.platform.windowScene
 import com.stopsmoking.app.core.settings.ThemePreference
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -62,6 +63,7 @@ private fun iosContainer(): AppContainer {
         Room.databaseBuilder<StopSmokingDatabase>("$folder/${StopSmokingDatabase.NAME}").setDriver(BundledSQLiteDriver()).open(),
         PreferenceDataStoreFactory.createWithPath { "$folder/settings.preferences_pb".toPath() },
         NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "",
+        IosNotifications(),
     )
 }
 

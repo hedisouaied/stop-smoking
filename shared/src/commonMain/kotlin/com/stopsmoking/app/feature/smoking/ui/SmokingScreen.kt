@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -73,9 +74,11 @@ import com.stopsmoking.app.core.design.Space
 import com.stopsmoking.app.core.design.enumSaver
 import com.stopsmoking.app.core.design.signals
 import com.stopsmoking.app.core.gamification.LevelProgress
+import com.stopsmoking.app.core.notifications.rememberNotificationRequest
 import com.stopsmoking.app.core.platform.BackHandler
 import com.stopsmoking.app.core.security.LocalAppLocked
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /** Owner of what lives as long as the app is open, above the single screens. */
 val LocalAppViewModelOwner = staticCompositionLocalOf<ViewModelStoreOwner?> { null }
@@ -104,6 +107,7 @@ fun SmokingScreen(onBreathe: () -> Unit, onSettings: () -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     val tabStates = rememberSaveableStateHolder()
 
+    AskForNotifications(streakRunning = state?.running != null)
     BackHandler(tab != MainTab.DASHBOARD) { tab = MainTab.DASHBOARD }
 
     LaunchedEffect(model) {
@@ -172,6 +176,23 @@ fun SmokingScreen(onBreathe: () -> Unit, onSettings: () -> Unit) {
                 onSave = { model.setDailyLimit(it); editingLimit = false },
                 onDismiss = { editingLimit = false },
             )
+        }
+    }
+}
+
+/** Asked once, when there is a first badge to look forward to. After that, the settings have a switch. */
+@Composable
+private fun AskForNotifications(streakRunning: Boolean) {
+    val container = LocalAppContainer.current
+    val scope = rememberCoroutineScope()
+    val request = rememberNotificationRequest { scope.launch { container.announcer.sync() } }
+    val visible = !LocalAppLocked.current
+    LaunchedEffect(streakRunning, visible) {
+        if (!streakRunning || !visible) return@LaunchedEffect
+        val settings = container.settings.current()
+        if (settings.notifications && !settings.notificationsAsked) {
+            container.settings.setNotificationsAsked()
+            if (!container.announcer.allowed()) request()
         }
     }
 }

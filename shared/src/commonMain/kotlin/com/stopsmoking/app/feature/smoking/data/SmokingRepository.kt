@@ -35,6 +35,9 @@ class SmokingRepository(
         if (dao.activeAttempt() == null) dao.insertAttempt(SmokeFreeAttempt(startDate = clock.now()))
     }
 
+    /** Start of the running streak; null when there is none. */
+    suspend fun activeStart(): Instant? = dao.activeAttempt()?.startDate
+
     /** Pays milestones and finished smoke-free days. Safe to call any number of times. */
     suspend fun settle() = db.inTransaction { settleAt(clock.now()) }
 

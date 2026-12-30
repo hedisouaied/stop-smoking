@@ -35,6 +35,8 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         settings.setBiometric(enabled)
     }
 
+    fun setNotifications(enabled: Boolean) = launch { settings.setNotifications(enabled) }
+
     fun removePin() = launch { settings.removePin() }
 
     fun prepareExport(password: String) {

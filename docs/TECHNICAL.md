@@ -19,6 +19,7 @@ Packages in `shared`:
 | `core/data` | Room database, converters |
 | `core/streak`, `core/gamification` | Streak lengths, milestones, XP ledger, levels |
 | `core/settings`, `core/security`, `core/backup` | DataStore preferences, PIN and biometric lock, encrypted backup |
+| `core/notifications` | One local notification for each badge and recovery phase |
 | `core/design` | Theme, components, charts, the lungs and badge pictures, loading screen |
 | `feature/smoking` | `data` (Room), `domain` (pure calculations), `ui` (Compose, view model) |
 | `feature/settings` | Settings, lock screen, PIN setup |
@@ -82,6 +83,15 @@ inside it says so in its text.
 | [Cochrane](https://www.cochrane.org/evidence/CD013522_does-stopping-smoking-improve-mental-health) | Mental health after at least 6 weeks |
 | [Psychopharmacology 2013](https://link.springer.com/article/10.1007/s00213-012-2886-7) | Urges at 6 months |
 
+## Notifications
+
+`Announcements.kt` turns every badge and every phase into one notification, 58 in all. `Announcer` plans them again when
+a streak starts, ends or resumes, when the switch in the settings changes, and each time the app is opened. iOS holds the
+whole plan and shows it by itself; it allows 64 per app, and a test guards that. Android gets one inexact alarm for the
+next one, set again when it rings, after a restart and after an update. Android may deliver some minutes late to save
+battery. The time up to which a streak was announced is stored, so nothing is shown twice and an older streak, such as
+one from a backup, does not replay its past.
+
 ## Pictures
 
 All drawn for this app: `lungs.webp`, `badge_*.webp` (one per badge) and `phase_01` to `phase_30.webp` (one per point of
@@ -90,7 +100,7 @@ and the tab icon. `splash_lungs.png` (Android) and `LaunchLogo` (iOS) show the f
 
 ## Privacy
 
-- No `INTERNET` permission and no notifications. Cloud backup and device transfer are excluded. Release builds strip
+- No `INTERNET` permission. Notifications are planned on the phone itself. Cloud backup and device transfer are excluded. Release builds strip
   all log calls.
 - iOS: the data folder is excluded from backups, and a plain cover hides a locked app in the app switcher.
 - PIN: PBKDF2 hash with salt; pauses start at the fifth wrong attempt. A forgotten PIN cannot be recovered.
