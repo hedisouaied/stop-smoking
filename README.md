@@ -30,7 +30,7 @@ Needs JDK 21, the Android SDK with platform 37.1, and `ANDROID_HOME` set (or `sd
 ## iPhone
 
 iOS apps can only be built on a Mac, so GitHub does it: **Actions > iOS > Run workflow**, then download
-`StopSmoking-iOS`. It runs the shared tests on a simulator and packs an unsigned IPA.
+`StopSmoking-iOS`. It packs an unsigned IPA; start it by hand with `test` on to also run the tests on a simulator.
 
 A tool such as Sideloadly signs the IPA with an Apple ID and installs it from a computer. With a free Apple ID the app
 stops opening after 7 days; install it again over the old one, without deleting it, to keep the records.
