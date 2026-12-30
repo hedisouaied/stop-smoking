@@ -51,6 +51,9 @@ interface ProgressDao {
     @Query("SELECT * FROM xp_award ORDER BY id")
     suspend fun allAwards(): List<XpAward>
 
+    @Query("SELECT `key` FROM xp_award WHERE `key` LIKE '%@' || :suffix")
+    fun observeKeysEndingWith(suffix: String): Flow<List<String>>
+
     @Insert
     suspend fun insertAwards(awards: List<XpAward>)
 

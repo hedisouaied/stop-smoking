@@ -10,6 +10,10 @@ expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
 @Composable
 expect fun rememberLeaveApp(): () -> Unit
 
+/** The screen stays lit while this is shown. */
+@Composable
+expect fun KeepScreenOn()
+
 enum class SaveResult { SAVED, FAILED, CANCELLED }
 
 /** Where a backup goes. Android has already asked for the place; iOS asks once the file exists. */

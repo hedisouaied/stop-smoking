@@ -15,12 +15,14 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemePreference { DARK, LIGHT, SYSTEM }
 
+const val DAILY_LIMIT_MAX = 99
+
 data class AppSettings(
-    val theme: ThemePreference = ThemePreference.DARK,
+    val theme: ThemePreference = ThemePreference.LIGHT,
     val biometricEnabled: Boolean = false,
     val pinEnabled: Boolean = false,
-    /** Shown beside amounts of money; the app never converts anything. */
-    val currency: String = "TND",
+    /** The most cigarettes the user allows themselves in a day; null when no limit is set. */
+    val dailyLimit: Int? = null,
 ) {
     val lockEnabled: Boolean get() = biometricEnabled || pinEnabled
 }
@@ -31,10 +33,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     val settings: Flow<AppSettings> = store.data.map { p ->
         AppSettings(
-            theme = ThemePreference.entries.firstOrNull { it.name == p[THEME] } ?: ThemePreference.DARK,
+            theme = ThemePreference.entries.firstOrNull { it.name == p[THEME] } ?: AppSettings().theme,
             biometricEnabled = p[BIOMETRIC] ?: false,
             pinEnabled = p[PIN_HASH] != null,
-            currency = p[CURRENCY] ?: AppSettings().currency,
+            dailyLimit = p[DAILY_LIMIT],
         )
     }
 
@@ -42,7 +44,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setTheme(theme: ThemePreference) = set { it[THEME] = theme.name }
     suspend fun setBiometric(enabled: Boolean) = set { it[BIOMETRIC] = enabled }
-    suspend fun setCurrency(code: String) = set { it[CURRENCY] = code }
+    suspend fun setDailyLimit(limit: Int?) = set { if (limit == null) it.remove(DAILY_LIMIT) else it[DAILY_LIMIT] = limit }
 
     suspend fun setPin(hash: PinHash) = set {
         it[PIN_HASH] = hash.encoded()
@@ -77,6 +79,6 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_FAILURES = intPreferencesKey("pin_failures")
         val PIN_LOCKED_UNTIL = longPreferencesKey("pin_locked_until")
-        val CURRENCY = stringPreferencesKey("currency")
+        val DAILY_LIMIT = intPreferencesKey("daily_limit")
     }
 }

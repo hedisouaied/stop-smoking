@@ -9,13 +9,15 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.stopsmoking.app.feature.settings.PinSetupScreen
 import com.stopsmoking.app.feature.settings.SettingsScreen
+import com.stopsmoking.app.feature.smoking.ui.BreathingScreen
 import com.stopsmoking.app.feature.smoking.ui.SmokingScreen
 
 private const val MAIN = "main"
+private const val BREATHE = "breathe"
 private const val SETTINGS = "settings"
 private const val PIN_SETUP = "settings/pin"
 
-/** The four tabs live in one screen; settings and PIN setup open on top of it. */
+/** The four tabs live in one screen; breathing, settings and PIN setup open on top of it. */
 @Composable
 fun AppNavigation() {
     val nav = rememberNavController()
@@ -27,7 +29,8 @@ fun AppNavigation() {
         enterTransition = { fadeIn(tween(200)) },
         exitTransition = { fadeOut(tween(120)) },
     ) {
-        composable(MAIN) { SmokingScreen(onSettings = { open(SETTINGS) }) }
+        composable(MAIN) { SmokingScreen(onBreathe = { open(BREATHE) }, onSettings = { open(SETTINGS) }) }
+        composable(BREATHE) { BreathingScreen(onClose = { nav.popBackStack(BREATHE, inclusive = true) }) }
         composable(SETTINGS) {
             SettingsScreen(
                 onBack = { nav.popBackStack(SETTINGS, inclusive = true) },

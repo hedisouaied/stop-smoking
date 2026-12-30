@@ -1,7 +1,6 @@
 package com.stopsmoking.app.core.streak
 
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 enum class StreakStatus {
@@ -15,31 +14,28 @@ enum class StreakStatus {
     FAILED,
 }
 
-/** A streak milestone; [xp] is paid once per streak attempt that reaches it. */
-data class Milestone(val days: Int, val xp: Int, val title: String)
+/**
+ * A streak milestone; [xp] is paid once per streak attempt that reaches it. [key] is part of the
+ * stored XP ledger, so it must never change for a milestone that already exists.
+ */
+data class Milestone(val after: Duration, val label: String, val title: String, val xp: Int) {
+    val wholeDays: Int get() = after.inWholeDays.toInt()
+    val key: String get() = if (wholeDays > 0) "$wholeDays" else "${after.inWholeHours}h"
+}
 
 /** The ordered milestones of one module. */
 open class MilestoneLadder(val all: List<Milestone>) {
-    fun reached(duration: Duration) = all.filter { duration >= it.days.days }
-    fun next(duration: Duration) = all.firstOrNull { duration < it.days.days }
+    fun reached(duration: Duration) = all.filter { duration >= it.after }
+    fun next(duration: Duration) = all.firstOrNull { duration < it.after }
 
     fun progress(start: Instant, now: Instant): StreakProgress {
         val elapsed = StreakCalculator.duration(start, now)
         val next = next(elapsed)
-        val previousDays = reached(elapsed).lastOrNull()?.days ?: 0
-        val fraction = if (next == null) {
-            1f
-        } else {
-            val from = previousDays.days.inWholeMilliseconds
-            val to = next.days.days.inWholeMilliseconds
-            ((elapsed.inWholeMilliseconds - from).toDouble() / (to - from)).toFloat()
-        }
         return StreakProgress(
             elapsed = elapsed,
-            previousMilestoneDays = previousDays,
+            previous = reached(elapsed).lastOrNull(),
             next = next,
-            fractionToNext = fraction,
-            remaining = next?.let { it.days.days - elapsed },
+            fractionOfNext = next?.let { (elapsed / it.after).toFloat() } ?: 1f,
         )
     }
 }
@@ -55,9 +51,8 @@ object StreakCalculator {
 
 data class StreakProgress(
     val elapsed: Duration,
-    val previousMilestoneDays: Int,
+    val previous: Milestone?,
     val next: Milestone?,
-    /** Progress between the previous milestone and the next one, 0..1. */
-    val fractionToNext: Float,
-    val remaining: Duration?,
+    /** How much of the way to the next milestone the whole streak has covered, 0..1. */
+    val fractionOfNext: Float,
 )

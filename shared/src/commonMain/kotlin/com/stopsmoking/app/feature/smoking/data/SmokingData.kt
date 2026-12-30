@@ -14,13 +14,13 @@ import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDate
 
-enum class SmokingCategory(val label: String, val eventName: String, val combustible: Boolean) {
-    CIGARETTE("Cigarette", "cigarette", true),
-    CHICHA("Chicha", "chicha session", true),
-    VAPE("Vape", "vape event", false),
-}
+/**
+ * The app registers cigarettes only. The other two were offered by version 1.0.0 and stay here so that
+ * records and backups made with it still open.
+ */
+enum class SmokingCategory { CIGARETTE, CHICHA, VAPE }
 
-/** One smoking event of any category; each one ends the running smoke-free streak. */
+/** One smoking event; each one ends the running smoke-free streak. */
 @Entity(tableName = "smoking_event", indices = [Index("timestamp"), Index("date")])
 data class SmokingEvent(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -47,20 +47,14 @@ data class SmokeFreeAttempt(
     val endDate: Instant? = null,
     val durationMillis: Long? = null,
     val status: StreakStatus = StreakStatus.ACTIVE,
-    /** Highest milestone reached, in days; 0 when none was. */
+    /** Longest milestone of at least a day that was reached, in days; 0 when none was. */
     val milestoneReached: Int = 0,
     val endedByEventId: Long? = null,
 )
 
-enum class SpendingPeriod(val label: String, val days: Double) {
-    DAY("day", 1.0),
-    WEEK("week", 7.0),
+enum class SpendingPeriod { DAY, WEEK, MONTH }
 
-    /** Mean length of a calendar month. */
-    MONTH("month", 365.25 / 12),
-}
-
-/** What the user says they used to spend. Rows exist only for categories the user filled in. */
+/** What the user of version 1.0.0 said they used to spend. Kept, no longer shown. */
 @Entity(tableName = "smoking_spending")
 data class SmokingSpending(
     @PrimaryKey val category: SmokingCategory,
@@ -102,9 +96,6 @@ interface SmokingDao {
 
     @Query("DELETE FROM smoke_free_attempt WHERE id = :id")
     suspend fun deleteAttempt(id: Long)
-
-    @Query("SELECT * FROM smoking_spending")
-    fun observeSpending(): Flow<List<SmokingSpending>>
 
     @Query("SELECT * FROM smoking_spending")
     suspend fun allSpending(): List<SmokingSpending>

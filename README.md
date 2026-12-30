@@ -2,16 +2,17 @@
 
 *Your body deserves better.*
 
-A private, offline Android and iPhone app for quitting cigarettes, chicha and vaping: smoke-free streaks, a recovery timeline
-with sources, money saved, badges and history. Kotlin Multiplatform, Compose Multiplatform, Material 3, Room and DataStore.
-Android 13 or newer, iOS 16 or newer.
+A private, offline Android and iPhone app for cutting down and quitting cigarettes: smoke-free streaks, 28 badges, a
+30-point recovery timeline with sources and a picture of the lungs at every point, daily missions, a daily limit,
+analytics and history. Kotlin Multiplatform, Compose Multiplatform, Material 3, Room and DataStore. Android 13 or newer,
+iOS 16 or newer.
 
 It started as the smoking module of MY 2027 and is now a separate app: its own code, application ID
 (`com.stopsmoking.app`), database and signing key. The two apps can be installed side by side and share nothing.
 
 ## Install
 
-Copy `dist/StopSmoking-1.0.0.apk` to the phone, open it in the file manager and allow installs from that source.
+Copy `dist/StopSmoking-2.0.0.apk` to the phone, open it in the file manager and allow installs from that source.
 On Samsung, if it is refused, turn off **Settings > Security and privacy > Auto Blocker** while installing.
 
 To update, install the new file over the old app. Uninstalling deletes the records; export a backup first.

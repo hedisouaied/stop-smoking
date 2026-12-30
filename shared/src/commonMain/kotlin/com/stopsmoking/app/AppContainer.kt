@@ -21,7 +21,8 @@ class AppContainer(
     val clock: AppClock = SystemAppClock,
 ) {
     val settings = SettingsRepository(settingsStore)
-    val smoking = SmokingRepository(database, XpLedger(database.progressDao()), clock)
+    val xp = XpLedger(database.progressDao())
+    val smoking = SmokingRepository(database, xp, clock)
     val backup = BackupRepository(database, settings)
     val appLock = AppLock(settings, clock)
 }

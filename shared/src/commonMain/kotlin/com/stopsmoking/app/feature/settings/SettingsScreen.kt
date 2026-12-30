@@ -58,6 +58,7 @@ import com.stopsmoking.app.core.platform.rememberBackupSaver
 import com.stopsmoking.app.core.security.LocalAppLocked
 import com.stopsmoking.app.core.security.rememberBiometrics
 import com.stopsmoking.app.core.settings.ThemePreference
+import com.stopsmoking.app.feature.smoking.domain.Motivation
 
 private enum class Dialog { EXPORT, RESTORE, CLEAR, REMOVE_PIN }
 
@@ -146,13 +147,13 @@ fun SettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
                 }
             }
             Text(
-                "Everything stays on this phone. The app never uses the internet and has no account and no analytics.",
+                "Everything stays on this phone. The app never uses the internet and has no account. The Analytics tab is calculated here, from your own records.",
                 Modifier.padding(top = Space.l),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Stop Smoking ${container.version}. Your body deserves better.",
+                "Stop Smoking ${container.version}. ${Motivation.TAGLINE}",
                 Modifier.padding(top = Space.s),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -185,7 +186,7 @@ fun SettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
         }
         Dialog.CLEAR -> ConfirmDialog(
             "Clear all data?",
-            "Every smoking record, streak, badge, amount and setting is deleted from this phone. This cannot be undone.",
+            "Every smoking record, streak, badge, limit and setting is deleted from this phone. This cannot be undone.",
             "Delete everything",
             close,
         ) { model.clearAll(); close() }

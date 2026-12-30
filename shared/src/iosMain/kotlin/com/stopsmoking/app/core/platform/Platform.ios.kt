@@ -3,6 +3,7 @@
 package com.stopsmoking.app.core.platform
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -37,6 +38,12 @@ actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = Unit
 
 @Composable
 actual fun rememberLeaveApp(): () -> Unit = {}
+
+@Composable
+actual fun KeepScreenOn() = DisposableEffect(Unit) {
+    UIApplication.sharedApplication.idleTimerDisabled = true
+    onDispose { UIApplication.sharedApplication.idleTimerDisabled = false }
+}
 
 @Composable
 actual fun rememberBackupSaver(onTarget: (BackupTarget?) -> Unit): (name: String) -> Unit {

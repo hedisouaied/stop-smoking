@@ -19,12 +19,12 @@ Packages in `shared`:
 | `core/data` | Room database, converters |
 | `core/streak`, `core/gamification` | Streak lengths, milestones, XP ledger, levels |
 | `core/settings`, `core/security`, `core/backup` | DataStore preferences, PIN and biometric lock, encrypted backup |
-| `core/design` | Theme, components, the flower mark |
+| `core/design` | Theme, components, charts, the lungs and badge pictures, loading screen |
 | `feature/smoking` | `data` (Room), `domain` (pure calculations), `ui` (Compose, view model) |
 | `feature/settings` | Settings, lock screen, PIN setup |
 
-`AppContainer` wires everything by hand. `AppNavigation` holds the main screen with its four tabs, and settings and
-PIN setup on top of it. No statistic is stored; each is recalculated from records.
+`AppContainer` wires everything by hand. `AppNavigation` holds the main screen with its four tabs, and breathing,
+settings and PIN setup on top of it. No statistic is stored; each is recalculated from records.
 
 ## Database, version 1
 
@@ -33,49 +33,60 @@ recorded, so travelling never moves a record.
 
 | Table | Key points |
 |---|---|
-| `smoking_event` | timestamp, date, category |
-| `smoke_free_attempt` | start, end, duration, status, highest milestone, event that ended it |
-| `smoking_spending` | amount in thousandths and period, only for categories the user filled in |
+| `smoking_event` | timestamp, date, category (always `CIGARETTE` since 2.0.0) |
+| `smoke_free_attempt` | start, end, duration, status, longest milestone in whole days, event that ended it |
+| `smoking_spending` | amounts entered in 1.0.0; kept and backed up, no longer shown |
 | `user_progress` | total XP, level |
 | `xp_award` | append-only; unique key, so nothing is paid twice |
 
 Badges and recovery points are not stored: they follow from the records. For a schema change, raise `VERSION` and add
 a `Migration`. A test fails if a step is missing.
 
+Version 2.0.0 changed no table, so it installs over 1.0.0 without a migration. The daily limit is a preference. Chicha
+and vape records from 1.0.0 stay: they are not counted as cigarettes, but their days are not smoke-free.
+
 ## Rules
 
-Nothing is counted until the user starts or registers a first event. Any category ends the streak. The latest event can
+Nothing is counted until the user starts or registers a first cigarette. A cigarette ends the streak. The latest one can
 be undone for one hour; the streak it ended then resumes. Older records cannot be edited.
 
 *Tracked days* of a year: from the later of 1 January and the start, to the earlier of 31 December and today.
 
 | Value | Formula |
 |---|---|
-| Streak | Time since the last event (or the start). One streak day is 24 hours |
+| Streak | Time since the last cigarette (or the start). One streak day is 24 hours |
 | Smoke-free days | Tracked days minus distinct days with an event; today counts |
-| Average time between events | (Last - first) / (events - 1) |
-| Successful streak | Lasted at least one day, the running one included |
-| Interrupted streak | Ended by an event |
-| Money saved | Amount x smoke-free time / period, for the running streak only |
+| Cigarettes per day | Cigarettes / tracked days |
+| Time between two | (Last - first) / (cigarettes - 1) |
+| Month by month | (Previous - this) / previous; the running month against the same days of the previous one |
+| Within the limit | Tracked days of the last 14 with no more than today's limit |
 
-Milestones: 1, 3, 7, 14, 21, 30, 60, 90, 180 and 365 days, worth 20 to 3000 XP. Each smoke-free day is worth 20 XP.
-Level *n* needs 50 x n x (n - 1) XP. An event never adds or removes XP.
+Badges: `Milestones.kt`, 28 from 1 hour to 10 years, worth 5 to 15,000 XP. A month is 30 days and a year 365. Their ledger
+keys (`smoke-streak:<attempt>:<days>`, or `1h` to `16h`) must never change, or XP would be paid twice. Missions:
+commitment 10 XP, breathing 15 XP, each smoke-free day 20 XP. Level *n* needs 50 x n x (n - 1) XP. A cigarette never adds
+or removes XP.
 
 ## Recovery timeline
 
-`Recovery.kt` holds the points, their wording and sources. The clock is the last event of any category; months and
-years follow the calendar. Vaping shows no timeline, because these points were measured in tobacco smokers.
+`Recovery.kt` holds the 30 points, their wording and sources, checked December 2026. Where a source gives a range, a point
+inside it says so in its text.
 
-| Point | Sources, checked December 2026 |
+| Source | Used for |
 |---|---|
-| 20 minutes, 12 hours, 2-12 weeks, 1-9 months, 1, 10 and 15 years | [WHO](https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation) |
-| 48-72 hours, 1 year, 10 years | [NHS](https://111.wales.nhs.uk/livewell/quitsmokingtimeline/) |
-| Different times for carbon monoxide, 1, 10 and 15 years | [CDC](https://www.cdc.gov/tobacco/about/benefits-of-quitting.html) |
-| Mucus clearing | [American Cancer Society](https://www.cancer.org/cancer/risk-prevention/tobacco/guide-quitting-smoking/benefits-of-quitting-smoking-over-time.html) |
-| Chicha | [WHO advisory note](https://www.emro.who.int/tfi/news/advisory-note-on-waterpipe-tobacco-smoking-second-edition.html), [review hosted by CDC](https://stacks.cdc.gov/view/cdc/79581) |
-| Nicotine withdrawal | [NHS](https://www.nhs.uk/better-health/quit-smoking/staying-smoke-free/managing-nicotine-withdrawal-symptoms/) |
+| [WHO](https://www.who.int/news-room/questions-and-answers/item/tobacco-health-benefits-of-smoking-cessation) | 20 minutes, 12 hours, 2-12 weeks, 1-9 months, 1, 5, 10 and 15 years |
+| [NHS 111 Wales](https://111.wales.nhs.uk/livewell/quitsmokingtimeline/) | 20 minutes to 72 hours, 2-12 weeks, 3-9 months, 1, 10 and 15 years |
+| [NHS](https://www.nhs.uk/better-health/quit-smoking/staying-smoke-free/managing-nicotine-withdrawal-symptoms/) | Withdrawal, 28 days |
+| [CDC](https://www.cdc.gov/tobacco/about/benefits-of-quitting.html) | 24 hours, several days, 1-2, 3-6, 5-10, 10-15, 15 and 20 years |
+| [NCI](https://www.cancer.gov/about-cancer/causes-prevention/risk/tobacco/withdrawal-fact-sheet) | Cravings and withdrawal |
+| [American Cancer Society](https://www.cancer.org/cancer/risk-prevention/tobacco/guide-quitting-smoking/benefits-of-quitting-smoking-over-time.html) | The hairs that clear mucus |
+| [Cochrane](https://www.cochrane.org/evidence/CD013522_does-stopping-smoking-improve-mental-health) | Mental health after at least 6 weeks |
+| [Psychopharmacology 2013](https://link.springer.com/article/10.1007/s00213-012-2886-7) | Urges at 6 months |
 
-The lungs are drawn in code (`LungArt.kt`): one anatomy, four looks. Stages start at 0, 48 hours, 2 weeks and 1 year.
+## Pictures
+
+All drawn for this app: `lungs.webp`, `badge_*.webp` (one per badge) and `phase_01` to `phase_30.webp` (one per point of
+the timeline). They share a square of 580 units starting at (-34, -50); `Mascot.kt` uses the same outline for locked badges
+and the tab icon. `splash_lungs.png` (Android) and `LaunchLogo` (iOS) show the figure at the 160 dp of the loading screen.
 
 ## Privacy
 

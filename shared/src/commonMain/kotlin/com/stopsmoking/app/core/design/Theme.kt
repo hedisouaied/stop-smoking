@@ -93,20 +93,24 @@ private val LightColors = lightColorScheme(
 /** Colours with a fixed meaning that Material has no role for. */
 @Immutable
 data class SignalColors(
-    /** Earned: badges, streak progress, recovery points passed. */
+    /** Earned: badges, streak progress, smoke-free days. Readable as text. */
     val fresh: Color,
-    /** Chart step of [fresh], with enough contrast on panels. */
-    val chartFresh: Color,
+    /** A cigarette: a muted coral, never an alarm red. */
+    val reset: Color,
+    /** Days with no information yet. */
+    val blank: Color,
 )
 
 private val DarkSignals = SignalColors(
     fresh = Color(0xFF6FD8A0),
-    chartFresh = Color(0xFF3FA673),
+    reset = Color(0xFFE88782),
+    blank = Color(0xFF3B5548),
 )
 
 private val LightSignals = SignalColors(
     fresh = Color(0xFF187246),
-    chartFresh = Color(0xFF1F8351),
+    reset = Color(0xFFB4443F),
+    blank = Color(0xFFB3C8BD),
 )
 
 private val LocalSignals = staticCompositionLocalOf { DarkSignals }
@@ -132,11 +136,13 @@ private fun typography(family: FontFamily): Typography {
         lineHeight = line.sp,
         fontWeight = FontWeight(weight),
         letterSpacing = tracking.sp,
+        // Digits of equal width, so that a running time does not shake.
+        fontFeatureSettings = "tnum",
     )
     return Typography(
-        displayLarge = style(80, 84, 300, -2.4),
+        displayLarge = style(72, 76, 600, -1.5),
         displayMedium = style(48, 54, 300, -1.2),
-        displaySmall = style(34, 42, 400, -0.6),
+        displaySmall = style(32, 40, 600, -0.4),
         headlineLarge = style(28, 36, 500, -0.4),
         headlineMedium = style(24, 32, 500, -0.3),
         headlineSmall = style(20, 28, 500, -0.2),
@@ -156,7 +162,7 @@ private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
     small = RoundedCornerShape(10.dp),
     medium = RoundedCornerShape(14.dp),
-    large = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(18.dp),
     extraLarge = RoundedCornerShape(28.dp),
 )
 

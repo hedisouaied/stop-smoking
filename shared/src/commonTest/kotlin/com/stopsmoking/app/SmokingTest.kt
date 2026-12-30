@@ -1,19 +1,19 @@
 package com.stopsmoking.app
 
+import com.stopsmoking.app.core.gamification.DailyMission
 import com.stopsmoking.app.core.gamification.XpLedger
 import com.stopsmoking.app.core.streak.StreakStatus
+import com.stopsmoking.app.feature.smoking.data.SmokeFreeAttempt
 import com.stopsmoking.app.feature.smoking.data.SmokingCategory
-import com.stopsmoking.app.feature.smoking.data.SmokingCategory.CHICHA
-import com.stopsmoking.app.feature.smoking.data.SmokingCategory.CIGARETTE
-import com.stopsmoking.app.feature.smoking.data.SmokingCategory.VAPE
+import com.stopsmoking.app.feature.smoking.data.SmokingEvent
 import com.stopsmoking.app.feature.smoking.data.SmokingRepository
-import com.stopsmoking.app.feature.smoking.data.SmokingSpending
-import com.stopsmoking.app.feature.smoking.data.SpendingPeriod
-import com.stopsmoking.app.feature.smoking.domain.LungStage
-import com.stopsmoking.app.feature.smoking.domain.MoneySaved
+import com.stopsmoking.app.feature.smoking.domain.Journey
+import com.stopsmoking.app.feature.smoking.domain.PartOfDay
 import com.stopsmoking.app.feature.smoking.domain.Recovery
 import com.stopsmoking.app.feature.smoking.domain.SmokeFreeMilestones
 import com.stopsmoking.app.feature.smoking.domain.SmokingStatsCalculator
+import com.stopsmoking.app.feature.smoking.domain.YearDay
+import com.stopsmoking.app.feature.smoking.domain.yearBoard
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,14 +25,17 @@ import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 
 class SmokingRepositoryTest : PlatformTest() {
     private val clock = FakeClock(at("2027-01-01T08:00:00"))
     private val db = memoryDatabase()
     private val dao = db.smokingDao()
     private val progress = db.progressDao()
-    private val repository = SmokingRepository(db, XpLedger(progress), clock)
+    private val xp = XpLedger(progress)
+    private val repository = SmokingRepository(db, xp, clock)
 
     @AfterTest fun close() = db.close()
 
@@ -45,144 +48,196 @@ class SmokingRepositoryTest : PlatformTest() {
         repository.settle()
         assertTrue(dao.allAttempts().isEmpty())
         assertNull(stats().smokeFreeRate)
+        assertNull(stats().averagePerDay)
         assertNull(stats().currentStreak)
         assertEquals(0, progress.totalXp())
     }
 
-    @Test fun `each category is stored with its moment and ends the streak`() = runTest {
+    @Test fun `each cigarette is stored with its moment and ends the streak`() = runTest {
         repository.start()
-        for (category in SmokingCategory.entries) {
+        repeat(3) {
             clock.advance(2.days)
-            repository.register(category)
+            repository.register()
             assertEquals(Duration.ZERO, stats().currentStreak)
             assertEquals(clock.now(), dao.lastEvent()!!.timestamp)
         }
-        assertEquals(mapOf(CIGARETTE to 1, CHICHA to 1, VAPE to 1), stats().perCategory)
-        assertEquals(3, stats().totalEvents)
-        assertEquals(3, stats().interruptedStreaks)
+        assertEquals(3, stats().cigarettes)
+        assertEquals(3, stats().successfulStreaks)
         assertEquals(2.days, stats().averageInterval)
     }
 
-    @Test fun `an event keeps history longest streak and xp and clears the milestones`() = runTest {
+    @Test fun `a cigarette keeps history longest streak and xp and clears the badges`() = runTest {
         repository.start()
         clock.advance(8.days)
         repository.settle()
-        assertEquals(3, stats().milestonesNow)
-        val xp = progress.totalXp()
-        assertEquals(20 + 50 + 100 + 8 * SmokingRepository.SMOKE_FREE_DAY_XP, xp)
-        repository.register(CIGARETTE)
+        assertEquals(12, stats().milestonesNow)
+        val earned = progress.totalXp()
+        val badges = SmokeFreeMilestones.reached(8.days).sumOf { it.xp }
+        assertEquals(badges + 8 * DailyMission.SMOKE_FREE_DAY.xp, earned)
+        repository.register()
         assertEquals(0, stats().milestonesNow)
-        assertEquals(xp, progress.totalXp())
+        assertEquals(earned, progress.totalXp())
         val (ended, active) = dao.allAttempts()
         assertEquals(StreakStatus.SUCCESSFUL, ended.status)
         assertEquals(7, ended.milestoneReached)
         assertEquals(StreakStatus.ACTIVE, active.status)
         clock.advance(3.hours)
-        repository.register(VAPE)
+        repository.register()
         assertEquals(8.days, stats().longestStreak)
         assertEquals(1, stats().successfulStreaks)
-        assertEquals(2, stats().interruptedStreaks)
+        assertEquals(1, stats().shorterStreaks)
     }
 
-    @Test fun `milestones are the ten requested ones`() =
-        assertEquals(listOf(1, 3, 7, 14, 21, 30, 60, 90, 180, 365), SmokeFreeMilestones.all.map { it.days })
+    @Test fun `hour badges are paid once and do not make a streak count as a full day`() = runTest {
+        repository.start()
+        clock.advance(5.hours)
+        repeat(3) { repository.settle() }
+        assertEquals(20, progress.totalXp())
+        repository.register()
+        assertEquals(StreakStatus.FAILED, dao.allAttempts().first().status)
+        assertEquals(0, dao.allAttempts().first().milestoneReached)
+    }
+
+    @Test fun `badges paid by version 1_0_0 are not paid again after the update`() = runTest {
+        val start = clock.now()
+        val id = dao.insertAttempt(SmokeFreeAttempt(startDate = start, milestoneReached = 3))
+        for ((days, amount) in listOf(1 to 20, 3 to 50)) xp.award("smoke-streak:$id:$days", amount, start)
+        clock.advance(3.days)
+        repository.settle()
+        val keys = progress.allAwards().map { it.key }.filter { it.startsWith("smoke-streak") }
+        assertEquals(listOf("1", "3", "1h", "2h", "4h", "8h", "16h", "2").map { "smoke-streak:$id:$it" }.toSet(), keys.toSet())
+        assertEquals(8, keys.size)
+    }
+
+    @Test fun `records of version 1_0_0 stay but only cigarettes are counted`() = runTest {
+        repository.start()
+        for (category in listOf(SmokingCategory.CHICHA, SmokingCategory.VAPE)) {
+            clock.advance(1.days)
+            dao.insertEvent(SmokingEvent(timestamp = clock.now(), date = clock.today(), category = category))
+        }
+        clock.advance(1.days)
+        repository.register()
+        assertEquals(3, dao.allEvents().size)
+        assertEquals(1, stats().cigarettes)
+        assertEquals(1, stats().smokeFreeDays) // 1 January; the days with the older records were not smoke-free.
+    }
 
     @Test fun `undo brings the streak back`() = runTest {
         repository.start()
         clock.advance(4.days)
         repository.settle()
         val before = dao.allAttempts()
-        repository.register(CHICHA)
+        repository.register()
         clock.advance(10.minutes)
         assertTrue(repository.undoLast())
         assertEquals(before, dao.allAttempts())
-        repository.register(CHICHA)
+        repository.register()
         clock.advance(61.minutes)
         assertFalse(repository.undoLast())
     }
 
-    @Test fun `undoing a first event leaves the challenge unstarted`() = runTest {
-        repository.register(VAPE)
+    @Test fun `undoing a first cigarette leaves the challenge unstarted`() = runTest {
+        repository.register()
         assertEquals(1, dao.allAttempts().size)
         assertTrue(repository.undoLast())
         assertTrue(dao.allAttempts().isEmpty())
     }
 
-    @Test fun `smoke-free days exclude days with an event`() = runTest {
+    @Test fun `smoke-free days exclude days with a cigarette`() = runTest {
         repository.start() // 1 January
         clock.set("2027-01-03T10:00:00")
-        repository.register(CIGARETTE)
-        repository.register(CIGARETTE)
+        repeat(2) { repository.register() }
         clock.set("2027-01-05T10:00:00")
         repository.settle()
         assertEquals(5, stats().trackedDays)
         assertEquals(4, stats().smokeFreeDays)
+        assertEquals(0.4, stats().averagePerDay!!, 0.001)
         val paid = progress.allAwards().map { it.key }.filter { it.startsWith("smoke-free") }
         assertEquals(listOf(1, 2, 4).map { "smoke-free@2027-01-0$it" }, paid)
     }
 
-    @Test fun `earlier recoveries stay in the history with the point they reached`() = runTest {
-        repository.start()
-        clock.advance(13.hours); repository.register(VAPE)
-        clock.advance(3.days); repository.register(CIGARETTE)
-        clock.advance(20.days); repository.register(CHICHA)
-        val past = Recovery.previous(dao.allAttempts(), dao.allEvents(), clock.zone())
-        assertEquals(listOf("2 to 12 weeks", null, "12 hours"), past.map { it.reached?.label })
-        assertEquals(listOf(CHICHA, CIGARETTE, VAPE), past.map { it.endedBy })
+    @Test fun `a mission is paid once a day`() = runTest {
+        repeat(2) { repository.complete(DailyMission.BREATHING) }
+        assertEquals(15, progress.totalXp())
+        assertEquals(listOf("breathe@2027-01-01"), xp.observeCompletedMissions(clock.today()).first())
+        clock.advance(1.days)
+        assertTrue(xp.observeCompletedMissions(clock.today()).first().isEmpty())
+        repository.complete(DailyMission.BREATHING)
+        assertEquals(30, progress.totalXp())
+    }
+}
+
+class BadgesTest {
+    @Test fun `the 28 requested badges in order`() {
+        val hours = listOf(1, 2, 4, 8, 16).map { it.hours }
+        val days = listOf(1, 2, 3, 4, 5, 6, 7, 14, 21, 30, 60, 90, 120, 150, 180, 240, 300, 365, 455, 545, 730, 1460, 3650).map { it.days }
+        assertEquals(hours + days, SmokeFreeMilestones.all.map { it.after })
+        assertEquals(28, SmokeFreeMilestones.all.map { it.key }.toSet().size)
+    }
+
+    @Test fun `progress runs to the next badge`() {
+        val start = at("2027-01-01T00:00:00")
+        val s = SmokeFreeMilestones.progress(start, start + 3.hours)
+        assertEquals("2 hours", s.previous!!.label)
+        assertEquals("4 hours", s.next!!.label)
+        assertEquals(0.75f, s.fractionOfNext, 0.001f)
+        assertNull(SmokeFreeMilestones.progress(start, start + 3650.days).next)
     }
 }
 
 class RecoveryTest {
-    private val start = at("2027-01-31T10:00:00")
-    private fun after(duration: Duration) = Recovery.state(start, start + duration, TUNIS)
+    @Test fun `thirty points in order each with text and source`() {
+        assertEquals(30, Recovery.points.size)
+        assertEquals(Recovery.points.map { it.after }.distinct().sorted(), Recovery.points.map { it.after })
+        assertTrue(Recovery.points.all { it.title.isNotBlank() && it.text.length > 30 && it.sources.isNotBlank() })
+    }
 
     @Test fun `points are reached at the exact time and not before`() {
-        assertNull(after(20.minutes - 1.milliseconds).current)
-        assertEquals("20 minutes", after(20.minutes).current!!.label)
-        assertEquals("12 hours", after(12.hours).current!!.label)
-        assertEquals("48 to 72 hours", after(48.hours).current!!.label)
-        assertEquals("2 to 12 weeks", after(14.days).current!!.label)
+        assertNull(Recovery.reached(20.minutes - 1.milliseconds))
+        assertEquals("20 minutes", Recovery.reached(20.minutes)!!.label)
+        assertEquals("10 years", Recovery.reached(3650.days)!!.label)
     }
 
-    @Test fun `months and years follow the calendar`() {
-        assertEquals("1 to 9 months", Recovery.state(start, at("2027-02-28T10:00:00"), TUNIS).current!!.label)
-        assertEquals("1 to 9 months", Recovery.state(start, at("2028-01-31T09:59:59"), TUNIS).current!!.label)
-        assertEquals("1 year", Recovery.state(start, at("2028-01-31T10:00:00"), TUNIS).current!!.label)
-        val end = Recovery.state(start, at("2042-01-31T10:00:00"), TUNIS)
-        assertEquals("15 years", end.current!!.label)
-        assertNull(end.next)
-        assertEquals(1f, end.fraction)
-    }
-
-    @Test fun `next point and remaining time`() {
-        val s = after(6.hours)
-        assertEquals("12 hours", s.next!!.label)
-        assertEquals(6.hours, s.remaining)
-        assertEquals((6 * 60 - 20) / (12 * 60 - 20f), s.fraction, 0.001f)
-    }
-
-    @Test fun `four illustrations in order`() {
-        assertEquals(LungStage.START, after(Duration.ZERO).stage)
-        assertEquals(LungStage.EARLY, after(2.days).stage)
-        assertEquals(LungStage.PROGRESSIVE, after(20.days).stage)
-        assertEquals(LungStage.LONG_TERM, after(366.days).stage)
+    @Test fun `the journey starts at the first point and stays at the last`() {
+        assertEquals(listOf(0, 1, 2), Journey(Duration.ZERO).ahead.map { it.index })
+        assertEquals("12 hours", Journey(8.hours).ahead.first().value.label)
+        val end = Journey(9000.days)
+        assertEquals(listOf(29), end.ahead.map { it.index })
+        assertEquals(1f, end.fraction(Recovery.points.last()))
+        assertEquals(0.5f, Journey(10.hours).fraction(Recovery.points[5]), 0.001f)
     }
 }
 
-class MoneySavedTest {
-    @Test fun `estimate spreads the usual spending over the smoke-free time`() {
-        val spending = listOf(
-            SmokingSpending(CIGARETTE, 8_500, SpendingPeriod.DAY),
-            SmokingSpending(CHICHA, 14_000, SpendingPeriod.WEEK),
-        )
-        assertEquals(8_500L * 7 + 14_000, MoneySaved.estimate(spending, 7.days))
-        assertEquals(0L, MoneySaved.estimate(spending, Duration.ZERO))
-        assertEquals(4_250L + 1_000, MoneySaved.estimate(spending, 12.hours))
+class SmokingStatsTest {
+    private var id = 0L
+    private fun smoked(local: String) = at(local).let { SmokingEvent(++id, it, LocalDate.parse(local.take(10)), SmokingCategory.CIGARETTE) }
+    private fun compute(events: List<SmokingEvent>, now: String) = SmokingStatsCalculator.compute(
+        events, listOf(SmokeFreeAttempt(id = 1, startDate = at("2027-01-01T00:00:00"))), 2027, at(now), TUNIS,
+    )
+
+    @Test fun `a running month is compared with the same days of the month before`() {
+        val events = List(10) { smoked("2027-01-05T1$it:00:00") } + smoked("2027-01-30T10:00:00") + List(4) { smoked("2027-02-02T1$it:00:00") }
+        val s = compute(events, "2027-02-10T12:00:00")
+        assertEquals(60.0, s.currentMonth!!.reductionPercent!!, 0.001)
+        assertEquals(listOf(11, 4), s.months.take(2).map { it.cigarettes })
+        assertNull(s.months[0].reductionPercent)
     }
 
-    @Test fun `a year of monthly spending is twelve months`() =
-        assertEquals(12.0, MoneySaved.of(SmokingSpending(VAPE, 1_000, SpendingPeriod.MONTH), 8766.hours) / 1000.0, 0.001)
+    @Test fun `parts of the day cover all 24 hours`() {
+        val events = List(24) { smoked("2027-01-02T${it.toString().padStart(2, '0')}:30:00") }
+        val parts = compute(events, "2027-01-03T12:00:00").partsOfDay
+        assertEquals(mapOf(PartOfDay.MORNING to 7, PartOfDay.AFTERNOON to 6, PartOfDay.EVENING to 5, PartOfDay.NIGHT to 6), parts)
+    }
 
-    @Test fun `no figures without the user's own amounts`() =
-        assertNull(MoneySaved.estimate(emptyList(), 100.days))
+    @Test fun `the last days mark what was not tracked`() {
+        val days = SmokingStatsCalculator.lastDays(3, listOf(smoked("2027-01-02T10:00:00")), LocalDate(2027, 1, 2), LocalDate(2027, 1, 3))
+        assertEquals(listOf(0, 1, 0), days.map { it.cigarettes })
+        assertEquals(listOf(false, true, true), days.map { it.tracked })
+    }
+
+    @Test fun `the year board separates free and smoked days`() {
+        val board = yearBoard(2027, LocalDate(2027, 1, 2), LocalDate(2027, 1, 4), setOf(LocalDate(2027, 1, 3)))
+        assertEquals(listOf(YearDay.BLANK, YearDay.FREE, YearDay.SMOKED, YearDay.FREE, YearDay.BLANK), board.take(5))
+        assertEquals(365, board.size)
+    }
 }

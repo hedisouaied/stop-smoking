@@ -8,11 +8,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 
 fun Instant.dateIn(zone: TimeZone): LocalDate = toLocalDateTime(zone).date
+
+fun LocalDate.plusDays(days: Int): LocalDate = plus(days, DateTimeUnit.DAY)
+
+fun LocalDate.lengthOfYear(): Int = LocalDate(year, 12, 31).dayOfYear
 
 /** Single source of "now" and of the device timezone, so tests can control both. */
 interface AppClock {

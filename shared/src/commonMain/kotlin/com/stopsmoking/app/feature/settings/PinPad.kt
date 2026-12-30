@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.stopsmoking.app.LocalAppContainer
 import com.stopsmoking.app.core.design.BloomShape
 import com.stopsmoking.app.core.design.Format
+import com.stopsmoking.app.core.design.MascotFigure
 import com.stopsmoking.app.core.design.Space
 import com.stopsmoking.app.core.design.signals
 import com.stopsmoking.app.core.platform.BackHandler
@@ -149,11 +150,7 @@ fun PinSetupScreen(onDone: () -> Unit) {
 }
 
 @Composable
-private fun Mark() = Spacer(
-    Modifier
-        .size(56.dp)
-        .background(MaterialTheme.signals.fresh, BloomShape),
-)
+private fun Mark() = MascotFigure(88.dp)
 
 @Composable
 private fun PinPad(

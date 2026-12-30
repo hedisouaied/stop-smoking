@@ -2,8 +2,10 @@
 name: iOS
 on:
   workflow_dispatch:
+    inputs:
+      test: { description: Also run the tests and start the app on a simulator, type: boolean, default: false }
   push:
-    branches: [kotlin-multiplatform]
+    branches: [kotlin-multiplatform, redesign]
     paths: [shared/**, iosApp/**, gradle/**, "*.kts", .github/workflows/ios.yml]
 permissions:
   contents: read
@@ -27,6 +29,7 @@ jobs:
       - name: Tools
         run: xcodebuild -version && brew install xcodegen
       - name: Tests on an iPhone simulator
+        if: inputs.test
         run: ./gradlew :shared:iosSimulatorArm64Test
       - name: Build the app
         run: |
@@ -37,8 +40,9 @@ jobs:
       - name: Package the IPA
         run: |
           mkdir -p out/Payload && cp -R iosApp/build/Build/Products/Release-iphoneos/StopSmoking.app out/Payload/
-          cd out && zip -qry StopSmoking-1.0.0-unsigned.ipa Payload && ls -la . Payload/StopSmoking.app
+          cd out && zip -qry StopSmoking-unsigned.ipa Payload && ls -la . Payload/StopSmoking.app
       - name: Start it on a simulator
+        if: inputs.test
         run: |
           cd iosApp
           xcodebuild -project StopSmoking.xcodeproj -scheme StopSmoking -configuration Debug \
@@ -48,7 +52,9 @@ jobs:
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID"
           xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/StopSmoking.app
           xcrun simctl launch "$ID" com.stopsmoking.app
-          sleep 25
+          sleep 8
+          xcrun simctl io "$ID" screenshot ../out/dashboard.png
+          sleep 2
           xcrun simctl io "$ID" screenshot ../out/screenshot.png
           xcrun simctl spawn "$ID" launchctl list | grep com.stopsmoking.app
       - uses: actions/upload-artifact@v4

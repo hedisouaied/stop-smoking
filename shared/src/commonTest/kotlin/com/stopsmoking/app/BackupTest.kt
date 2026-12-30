@@ -17,6 +17,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlinx.coroutines.test.runTest
@@ -38,11 +39,11 @@ class BackupTest : PlatformTest() {
 
     private suspend fun filled() = phone().apply {
         smoking.start()
-        smoking.setSpending(listOf(SmokingSpending(SmokingCategory.CHICHA, 12_500, SpendingPeriod.WEEK)))
+        db.smokingDao().saveSpending(listOf(SmokingSpending(SmokingCategory.CHICHA, 12_500, SpendingPeriod.WEEK)))
         clock.advance(3.days)
-        smoking.register(SmokingCategory.VAPE)
+        smoking.register()
         settings.setTheme(ThemePreference.LIGHT)
-        settings.setCurrency("EUR")
+        settings.setDailyLimit(7)
         clock.advance(8.days)
         smoking.settle()
     }
@@ -60,7 +61,7 @@ class BackupTest : PlatformTest() {
         assertEquals(a.allSpending(), b.allSpending())
         assertEquals(old.db.progressDao().progress(), new.db.progressDao().progress())
         assertEquals(ThemePreference.LIGHT, new.settings.current().theme)
-        assertEquals("EUR", new.settings.current().currency)
+        assertEquals(7, new.settings.current().dailyLimit)
     }
 
     @Test fun `a wrong password a damaged file or invalid content changes nothing`() = runTest {
@@ -84,7 +85,7 @@ class BackupTest : PlatformTest() {
         assertEquals(LocalDate(2027, 1, 3), phone.db.smokingDao().allEvents().single().date)
         assertEquals(listOf(StreakStatus.SUCCESSFUL, StreakStatus.ACTIVE), phone.db.smokingDao().allAttempts().map { it.status })
         assertEquals(20, phone.db.progressDao().totalXp())
-        assertEquals("EUR", phone.settings.current().currency)
+        assertNull(phone.settings.current().dailyLimit)
     }
 
     @Test fun `the file does not contain readable records`() = runTest {
@@ -98,7 +99,7 @@ class BackupTest : PlatformTest() {
         phone.smoking.settle()
         assertEquals(0, phone.db.smokingDao().run { allEvents().size + allAttempts().size + allSpending().size })
         assertEquals(0, phone.db.progressDao().totalXp())
-        assertEquals("TND", phone.settings.current().currency)
+        assertNull(phone.settings.current().dailyLimit)
     }
 }
 

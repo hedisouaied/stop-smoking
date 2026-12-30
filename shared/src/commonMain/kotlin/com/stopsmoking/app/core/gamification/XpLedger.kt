@@ -1,6 +1,8 @@
 package com.stopsmoking.app.core.gamification
 
 import kotlin.time.Instant
+import kotlinx.coroutines.flow.Flow
+import kotlinx.datetime.LocalDate
 
 /** XP is only ever added; nothing in the app removes an award. */
 class XpLedger(private val dao: ProgressDao) {
@@ -20,4 +22,17 @@ class XpLedger(private val dao: ProgressDao) {
         }
         return paid
     }
+
+    fun observeCompletedMissions(date: LocalDate): Flow<List<String>> = dao.observeKeysEndingWith(date.toString())
+}
+
+/** Daily missions: small positive actions, each paid at most once per calendar day. */
+enum class DailyMission(val id: String, val xp: Int) {
+    COMMITMENT("commit", 10),
+    BREATHING("breathe", 15),
+
+    /** Paid for every finished day without a cigarette. The id is the one version 1.0.0 stored. */
+    SMOKE_FREE_DAY("smoke-free", 20);
+
+    fun key(date: LocalDate) = "$id@$date"
 }

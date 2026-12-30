@@ -5,6 +5,7 @@ import com.stopsmoking.app.core.data.inTransaction
 import com.stopsmoking.app.core.gamification.Levels
 import com.stopsmoking.app.core.gamification.UserProgress
 import com.stopsmoking.app.core.gamification.XpAward
+import com.stopsmoking.app.core.settings.DAILY_LIMIT_MAX
 import com.stopsmoking.app.core.settings.SettingsRepository
 import com.stopsmoking.app.core.settings.ThemePreference
 import com.stopsmoking.app.core.streak.StreakStatus
@@ -26,7 +27,8 @@ data class BackupData(
     val version: Int,
     val events: List<EventDto>,
     val attempts: List<AttemptDto>,
-    val spending: List<SpendingDto>,
+    /** Amounts entered in version 1.0.0. The app no longer shows them, but does not throw them away. */
+    val spending: List<SpendingDto> = emptyList(),
     val awards: List<AwardDto>,
     val settings: SettingsDto,
 )
@@ -41,7 +43,7 @@ data class AttemptDto(
 
 @Serializable data class SpendingDto(val category: String, val amount: Long, val period: String)
 @Serializable data class AwardDto(val key: String, val amount: Int, val at: Long)
-@Serializable data class SettingsDto(val theme: String, val currency: String)
+@Serializable data class SettingsDto(val theme: String, val dailyLimit: Int? = null)
 
 /** PIN and biometric choices are left out: a backup must not change who can open the app. */
 class BackupRepository(private val db: StopSmokingDatabase, private val settings: SettingsRepository) {
@@ -78,7 +80,7 @@ class BackupRepository(private val db: StopSmokingDatabase, private val settings
             }
         }
         settings.setTheme(data.theme)
-        settings.setCurrency(data.currency)
+        settings.setDailyLimit(data.dailyLimit)
     }
 
     suspend fun clearEverything() {
@@ -116,7 +118,7 @@ class BackupRepository(private val db: StopSmokingDatabase, private val settings
                 },
                 spending = smoking.allSpending().map { SpendingDto(it.category.name, it.amountMillis, it.period.name) },
                 awards = db.progressDao().allAwards().map { AwardDto(it.key, it.amount, it.awardedAt.toEpochMilliseconds()) },
-                settings = SettingsDto(prefs.theme.name, prefs.currency),
+                settings = SettingsDto(prefs.theme.name, prefs.dailyLimit),
             )
         }
     }
@@ -148,7 +150,7 @@ class BackupRepository(private val db: StopSmokingDatabase, private val settings
             XpAward(key = it.key, amount = it.amount, awardedAt = Instant.fromEpochMilliseconds(it.at))
         }
         val theme = ThemePreference.valueOf(data.settings.theme)
-        val currency = data.settings.currency.also { require(it.isNotBlank() && it.length <= 5) }
+        val dailyLimit = data.settings.dailyLimit?.also { require(it in 0..DAILY_LIMIT_MAX) }
 
         init {
             require(events.distinctBy { it.id }.size == events.size)

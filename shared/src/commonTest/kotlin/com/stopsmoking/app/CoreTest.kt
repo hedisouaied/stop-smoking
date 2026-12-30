@@ -2,13 +2,11 @@ package com.stopsmoking.app
 
 import com.stopsmoking.app.core.data.StopSmokingDatabase
 import com.stopsmoking.app.core.design.Format
-import com.stopsmoking.app.core.design.format
 import com.stopsmoking.app.core.gamification.Levels
 import com.stopsmoking.app.core.security.AppLock
 import com.stopsmoking.app.core.security.PinHash
 import com.stopsmoking.app.core.security.PinResult
 import com.stopsmoking.app.core.settings.SettingsRepository
-import com.stopsmoking.app.feature.smoking.ui.parseAmount
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -36,17 +34,10 @@ class CoreTest {
         assertEquals("–", Format.duration(null))
     }
 
-    @Test fun `amounts are read with a point or a comma`() {
-        assertEquals(listOf(8_500L, 8_500L, 12_000L, 1L), listOf("8.5", "8,500", "12", "0.001").map(::parseAmount))
-        assertEquals(listOf(null, null, null, null), listOf("", "-3", "1.2345", "abc").map(::parseAmount))
-        assertEquals("1,234.500 TND", Format.money(1_234_500, "TND"))
-        assertEquals("12.50 EUR", Format.money(12_500, "EUR"))
-    }
-
-    @Test fun `estimates and dates are written in one way everywhere`() {
-        assertEquals(listOf("0.0 TND", "9.9 TND", "10 TND", "1,235 TND"), listOf(0L, 9_949L, 10_499L, 1_234_500L).map { Format.roundMoney(it, "TND") })
-        assertEquals("4 Sept 2027, 08:05", at("2027-09-04T08:05:00").format(TUNIS, Format.dateTime))
-        assertEquals("31 Jan 2027", at("2027-01-31T10:00:00").format(TUNIS, Format.shortDate))
+    @Test fun `dates and figures are written in one way everywhere`() {
+        assertEquals("4 Sept 2027, 08:05", Format.dateTime(at("2027-09-04T08:05:00"), TUNIS))
+        assertEquals(listOf("2", "2.5", "–"), listOf(2.0, 2.46, null).map(Format::decimal))
+        assertEquals(listOf("20% fewer", "50% more", "No change"), listOf(20.0, -50.0, 0.0).map(Format::reduction))
     }
 
     @Test fun `every schema step has a migration`() {
