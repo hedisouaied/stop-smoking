@@ -1,0 +1,8 @@
+<!-- The lungs of the launcher icon, without its margins. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <path android:fillColor="#FFFFFF" android:pathData="M236,214 C236,160 214,112 176,114 C112,120 56,222 44,334 C36,410 52,456 92,456 C134,456 152,424 196,424 C226,424 238,408 238,378 Z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M276,214 C276,160 298,112 336,114 C400,120 456,222 468,334 C476,410 460,456 420,456 C378,456 360,424 316,424 C286,424 274,408 274,378 Z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="34" android:strokeLineCap="round" android:pathData="M256,34 V150" />
+</vector>

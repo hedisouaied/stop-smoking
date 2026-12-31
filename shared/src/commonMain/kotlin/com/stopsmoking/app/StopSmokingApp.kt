@@ -18,7 +18,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.stopsmoking.app.core.design.LoadingScreen
 import com.stopsmoking.app.core.design.StopSmokingTheme
@@ -42,6 +45,11 @@ fun StopSmokingApp(container: AppContainer, system: @Composable (settings: AppSe
     LaunchedEffect(Unit) {
         if (loading) delay(LOADING_MILLIS)
         loading = false
+    }
+    // Starts over each time the app is opened, in case the permission changed meanwhile.
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(container, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { container.announcer.follow() }
     }
     Box(Modifier.fillMaxSize()) {
         settings?.let { LoadedApp(container, it, loading, system) }

@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.stopsmoking.app.core.notifications.Announced
 import com.stopsmoking.app.core.security.PinHash
+import kotlin.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -23,6 +25,10 @@ data class AppSettings(
     val pinEnabled: Boolean = false,
     /** The most cigarettes the user allows themselves in a day; null when no limit is set. */
     val dailyLimit: Int? = null,
+    /** Wanted by the user; the phone must allow them as well. */
+    val notifications: Boolean = true,
+    /** The permission question has been shown once without the user asking for it. */
+    val notificationsAsked: Boolean = false,
 ) {
     val lockEnabled: Boolean get() = biometricEnabled || pinEnabled
 }
@@ -37,6 +43,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             biometricEnabled = p[BIOMETRIC] ?: false,
             pinEnabled = p[PIN_HASH] != null,
             dailyLimit = p[DAILY_LIMIT],
+            notifications = p[NOTIFICATIONS] ?: true,
+            notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
         )
     }
 
@@ -45,6 +53,24 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setTheme(theme: ThemePreference) = set { it[THEME] = theme.name }
     suspend fun setBiometric(enabled: Boolean) = set { it[BIOMETRIC] = enabled }
     suspend fun setDailyLimit(limit: Int?) = set { if (limit == null) it.remove(DAILY_LIMIT) else it[DAILY_LIMIT] = limit }
+
+    suspend fun setNotifications(enabled: Boolean) = set { it[NOTIFICATIONS] = enabled }
+    suspend fun setNotificationsAsked() = set { it[NOTIFICATIONS_ASKED] = true }
+
+    suspend fun announced(): Announced? = store.data.first().let { p ->
+        val start = p[ANNOUNCED_START] ?: return null
+        Announced(Instant.fromEpochMilliseconds(start), Instant.fromEpochMilliseconds(p[ANNOUNCED_UNTIL] ?: return null))
+    }
+
+    suspend fun setAnnounced(value: Announced?) = set {
+        if (value == null) {
+            it.remove(ANNOUNCED_START)
+            it.remove(ANNOUNCED_UNTIL)
+        } else {
+            it[ANNOUNCED_START] = value.start.toEpochMilliseconds()
+            it[ANNOUNCED_UNTIL] = value.until.toEpochMilliseconds()
+        }
+    }
 
     suspend fun setPin(hash: PinHash) = set {
         it[PIN_HASH] = hash.encoded()
@@ -80,5 +106,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val PIN_FAILURES = intPreferencesKey("pin_failures")
         val PIN_LOCKED_UNTIL = longPreferencesKey("pin_locked_until")
         val DAILY_LIMIT = intPreferencesKey("daily_limit")
+        val NOTIFICATIONS = booleanPreferencesKey("notifications")
+        val NOTIFICATIONS_ASKED = booleanPreferencesKey("notifications_asked")
+        val ANNOUNCED_START = longPreferencesKey("announced_start")
+        val ANNOUNCED_UNTIL = longPreferencesKey("announced_until")
     }
 }

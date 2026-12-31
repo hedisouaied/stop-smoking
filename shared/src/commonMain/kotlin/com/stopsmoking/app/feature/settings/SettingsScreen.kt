@@ -27,6 +27,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,6 +36,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +46,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stopsmoking.app.LocalAppContainer
 import com.stopsmoking.app.core.backup.BackupCrypto
@@ -52,6 +57,8 @@ import com.stopsmoking.app.core.design.ListPanel
 import com.stopsmoking.app.core.design.Page
 import com.stopsmoking.app.core.design.SectionTitle
 import com.stopsmoking.app.core.design.Space
+import com.stopsmoking.app.core.notifications.rememberNotificationRequest
+import com.stopsmoking.app.core.notifications.rememberNotificationSettings
 import com.stopsmoking.app.core.platform.BackupSource
 import com.stopsmoking.app.core.platform.rememberBackupOpener
 import com.stopsmoking.app.core.platform.rememberBackupSaver
@@ -59,6 +66,7 @@ import com.stopsmoking.app.core.security.LocalAppLocked
 import com.stopsmoking.app.core.security.rememberBiometrics
 import com.stopsmoking.app.core.settings.ThemePreference
 import com.stopsmoking.app.feature.smoking.domain.Motivation
+import kotlinx.coroutines.launch
 
 private enum class Dialog { EXPORT, RESTORE, CLEAR, REMOVE_PIN }
 
@@ -78,6 +86,25 @@ fun SettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
     val openFile = rememberBackupOpener { source ->
         restoreFrom = source
         if (source != null) dialog = Dialog.RESTORE
+    }
+
+    val scope = rememberCoroutineScope()
+    var allowed by remember { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycle) {
+        // Read again after a visit to the phone's settings.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { allowed = container.announcer.allowed() }
+    }
+    val openPhoneSettings = rememberNotificationSettings()
+    val requestNotifications = rememberNotificationRequest { granted ->
+        allowed = granted
+        scope.launch {
+            container.announcer.sync()
+            if (!granted) {
+                val answer = snackbar.showSnackbar("Notifications are blocked in the phone's settings.", actionLabel = "Open")
+                if (answer == SnackbarResult.ActionPerformed) openPhoneSettings()
+            }
+        }
     }
 
     val s = state ?: return
@@ -124,6 +151,19 @@ fun SettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
                     } else {
                         model.setBiometric(false)
                     }
+                }
+            }
+
+            SectionTitle("Notifications")
+            ListPanel {
+                SwitchRow(
+                    "Badges and recovery phases",
+                    if (s.notifications && !allowed) "Blocked by the phone. Tap to allow" else "One notification for each you reach",
+                    s.notifications && allowed,
+                    last = true,
+                ) { on ->
+                    model.setNotifications(on)
+                    if (on && !allowed) requestNotifications()
                 }
             }
 
