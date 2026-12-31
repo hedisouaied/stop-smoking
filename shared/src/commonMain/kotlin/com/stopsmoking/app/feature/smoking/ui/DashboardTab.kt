@@ -38,7 +38,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stopsmoking.app.core.design.CappedFontScale
 import com.stopsmoking.app.core.design.Chip
-import com.stopsmoking.app.core.design.Format
 import com.stopsmoking.app.core.design.MascotFigure
 import com.stopsmoking.app.core.design.NextMilestone
 import com.stopsmoking.app.core.design.Page
@@ -53,11 +52,15 @@ import com.stopsmoking.app.core.design.TileGrid
 import com.stopsmoking.app.core.design.UndoRow
 import com.stopsmoking.app.core.design.horizonGlow
 import com.stopsmoking.app.core.design.signals
+import com.stopsmoking.app.core.design.spread
 import com.stopsmoking.app.core.gamification.DailyMission
+import com.stopsmoking.app.core.i18n.LocalStrings
+import com.stopsmoking.app.core.i18n.NONE
+import com.stopsmoking.app.core.i18n.clock
 import com.stopsmoking.app.core.time.lengthOfYear
 import com.stopsmoking.app.core.time.moment
 import com.stopsmoking.app.feature.smoking.domain.Journey
-import com.stopsmoking.app.feature.smoking.domain.Motivation
+import com.stopsmoking.app.feature.smoking.domain.lineFor
 import kotlin.time.Duration
 
 @Composable
@@ -82,6 +85,7 @@ fun DashboardTab(
 
 @Composable
 private fun Hero(state: SmokingState, onStart: () -> Unit, onRegister: () -> Unit, onUndo: () -> Unit) {
+    val t = LocalStrings.current
     Box(Modifier.padding(top = Space.m)) {
         Panel(padding = PaddingValues(0.dp)) {
             Column(
@@ -92,9 +96,9 @@ private fun Hero(state: SmokingState, onStart: () -> Unit, onRegister: () -> Uni
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (state.running == null) {
-                    Text(Motivation.TAGLINE, Modifier.padding(top = Space.xl), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
+                    Text(t.tagline, Modifier.padding(top = Space.xl), style = MaterialTheme.typography.headlineMedium, textAlign = TextAlign.Center)
                     Text(
-                        "Start when you put it out. From that moment every smoke-free hour counts.",
+                        t.startHint,
                         Modifier.padding(vertical = Space.l),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
@@ -102,20 +106,20 @@ private fun Hero(state: SmokingState, onStart: () -> Unit, onRegister: () -> Uni
                     Button(
                         onStart,
                         Modifier.fillMaxWidth().padding(bottom = Space.m).heightIn(min = 56.dp),
-                    ) { Text("Start smoke-free now", style = MaterialTheme.typography.titleMedium) }
+                    ) { Text(t.start, style = MaterialTheme.typography.titleMedium) }
                 } else {
                     StreakNumber(state.running.progress)
                     NextMilestone(state.running.progress, Modifier.padding(top = Space.xl))
                     Text(
-                        Motivation.lineFor(state.moment.today, state.smokedToday),
+                        t.lineFor(state.moment.today, state.smokedToday),
                         Modifier.padding(vertical = Space.l),
                         style = MaterialTheme.typography.bodyLarge,
                         textAlign = TextAlign.Center,
                     )
                 }
-                PlusOneButton("+1 I smoked a cigarette", "You can undo it for 1 hour", onRegister)
+                PlusOneButton(t.plusOne, t.plusOneNote, onRegister)
                 UndoRow(
-                    state.undoable?.let { "Last cigarette registered at ${Format.clock(it.timestamp, state.moment.zone)}" },
+                    state.undoable?.let { t.lastCigarette(clock(it.timestamp, state.moment.zone)) },
                     onUndo,
                 )
             }
@@ -132,23 +136,24 @@ private fun Hero(state: SmokingState, onStart: () -> Unit, onRegister: () -> Uni
 /** The current point of the timeline and the next two; all thirty are in the timeline of the Badges tab. */
 @Composable
 private fun JourneyPanel(state: SmokingState) {
+    val t = LocalStrings.current
     val journey = Journey(state.running?.progress?.elapsed ?: Duration.ZERO)
     Panel {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             Icon(Icons.AutoMirrored.Rounded.TrendingUp, null, Modifier.size(20.dp), tint = MaterialTheme.signals.fresh)
             Text(
-                "YOUR JOURNEY",
+                t.journey.uppercase(),
                 Modifier.semantics { heading() },
-                style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.2.sp),
+                style = MaterialTheme.typography.labelLarge.spread(1.2.sp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Row(Modifier.padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
             journey.ahead.forEachIndexed { i, (index, point) ->
                 val status = when {
-                    journey.isReached(point) -> "Done"
-                    i == 0 -> "Now"
-                    else -> "Ahead"
+                    journey.isReached(point) -> t.done
+                    i == 0 -> t.now
+                    else -> t.ahead
                 }
                 Column(
                     Modifier
@@ -159,13 +164,13 @@ private fun JourneyPanel(state: SmokingState) {
                     PhaseArt(index, Modifier.fillMaxWidth().widthIn(max = 120.dp).aspectRatio(1f).alpha(if (i == 0) 1f else 0.6f))
                     ProgressTrack(journey.fraction(point), Modifier.padding(vertical = Space.s))
                     Text(
-                        point.title,
+                        t.of(point).title,
                         style = MaterialTheme.typography.labelMedium,
                         color = if (i == 0) MaterialTheme.signals.fresh else MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        point.label,
+                        t.of(point).label,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -174,7 +179,7 @@ private fun JourneyPanel(state: SmokingState) {
             }
         }
         Text(
-            "General times after the last cigarette, not a check-up of your own lungs.",
+            t.journeyNote,
             Modifier.padding(top = Space.m),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -184,31 +189,32 @@ private fun JourneyPanel(state: SmokingState) {
 
 @Composable
 private fun Missions(state: SmokingState, onMission: (DailyMission) -> Unit, onBreathe: () -> Unit) {
-    SectionTitle("Today's missions") {
+    val t = LocalStrings.current
+    SectionTitle(t.missions) {
         Text(
-            "+${DailyMission.entries.sumOf { it.xp }} XP in total",
+            t.xpInTotal(DailyMission.entries.sumOf { it.xp }),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.signals.fresh,
         )
     }
     Column(verticalArrangement = Arrangement.spacedBy(Space.s)) {
         MissionRow(
-            "Commit to today",
-            "Decide it once, then keep it",
+            t.commit,
+            t.commitNote,
             DailyMission.COMMITMENT,
             DailyMission.COMMITMENT in state.missionsDone,
         ) { onMission(DailyMission.COMMITMENT) }
         MissionRow(
-            "1-minute breathing pause",
-            "For when a craving shows up",
+            t.breathing,
+            t.breathingNote,
             DailyMission.BREATHING,
             DailyMission.BREATHING in state.missionsDone,
             onBreathe,
         )
         // Paid by itself after midnight, so there is nothing to tap.
         MissionRow(
-            "Smoke-free day",
-            if (state.smokedToday) "Available again tomorrow" else "Counts by itself at midnight",
+            t.smokeFreeDay,
+            if (state.smokedToday) t.tomorrowAgain else t.smokeFreeDayNote,
             DailyMission.SMOKE_FREE_DAY,
             done = false,
             onClick = null,
@@ -218,8 +224,9 @@ private fun Missions(state: SmokingState, onMission: (DailyMission) -> Unit, onB
 
 @Composable
 private fun MissionRow(title: String, detail: String, mission: DailyMission, done: Boolean, onClick: (() -> Unit)?) {
+    val t = LocalStrings.current
     Panel(
-        Modifier.semantics(mergeDescendants = true) { stateDescription = if (done) "Done" else "Open" },
+        Modifier.semantics(mergeDescendants = true) { stateDescription = if (done) t.done else t.open },
         onClick = onClick.takeUnless { done },
         padding = PaddingValues(horizontal = Space.l, vertical = Space.m),
     ) {
@@ -250,12 +257,12 @@ private fun MissionRow(title: String, detail: String, mission: DailyMission, don
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 Text(
-                    if (done) "Done for today" else detail,
+                    if (done) t.doneToday else detail,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            Chip(if (done) "${mission.xp} XP earned" else "+${mission.xp} XP")
+            Chip(if (done) t.xpEarned(mission.xp) else t.plusXp(mission.xp))
         }
     }
 }
@@ -264,9 +271,10 @@ private fun MissionRow(title: String, detail: String, mission: DailyMission, don
 @Composable
 private fun YearSection(state: SmokingState) {
     val today = state.moment.today
-    SectionTitle("${today.year} so far") {
+    val t = LocalStrings.current
+    SectionTitle(t.yearSoFar(today.year)) {
         Text(
-            "Day ${today.dayOfYear} of ${today.lengthOfYear()}",
+            t.dayOfYear(today.dayOfYear, today.lengthOfYear()),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -283,35 +291,36 @@ private fun Figures(state: SmokingState, onEditLimit: () -> Unit) {
     val s = state.stats
     val limit = state.dailyLimit
     val today = state.cigarettesToday
-    SectionTitle("At a glance")
+    val t = LocalStrings.current
+    SectionTitle(t.atAGlance)
     TileGrid(
         listOf(
-            Tile("Longest streak", Format.duration(s.longestStreak), "All time"),
+            Tile(t.longestStreak, t.duration(s.longestStreak), t.allTime),
             Tile(
-                "Smoke-free days",
+                t.smokeFreeDays,
                 "${s.smokeFreeDays}",
-                "Of ${Format.plural(s.trackedDays, "tracked day")}, today included",
+                t.ofTrackedDaysToday(s.trackedDays),
             ),
             Tile(
-                "Cigarettes per day",
-                Format.decimal(s.averagePerDay),
-                "Average in ${s.year}",
+                t.perDay,
+                t.decimal(s.averagePerDay),
+                t.averageIn(s.year),
                 MaterialTheme.colorScheme.secondary,
             ),
             Tile(
-                "Today",
-                if (limit == null) "$today" else "$today of $limit",
+                t.today,
+                if (limit == null) "$today" else t.ofTotal(today, limit),
                 when {
-                    limit == null -> "No daily limit set yet"
-                    today > limit -> "Over your daily limit"
-                    today == limit -> "At your daily limit"
-                    else -> "${limit - today} left before the limit"
+                    limit == null -> t.noLimitYet
+                    today > limit -> t.overLimit
+                    today == limit -> t.atLimit
+                    else -> t.leftBeforeLimit(limit - today)
                 },
                 if (limit != null && today > limit) MaterialTheme.signals.reset else MaterialTheme.colorScheme.secondary,
             ),
         ),
     )
     TextButton(onEditLimit, Modifier.fillMaxWidth()) {
-        Text(if (limit == null) "Set a daily limit" else "Change the daily limit")
+        Text(if (limit == null) t.setLimit else t.changeLimit)
     }
 }

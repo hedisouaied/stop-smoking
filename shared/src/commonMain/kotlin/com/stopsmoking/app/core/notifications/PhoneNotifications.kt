@@ -1,6 +1,7 @@
 package com.stopsmoking.app.core.notifications
 
 import androidx.compose.runtime.Composable
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.feature.smoking.domain.Announcement
 import kotlin.time.Instant
 
@@ -13,9 +14,9 @@ interface PhoneNotifications {
 
     /**
      * Replaces the whole plan. [missed] came due since the last plan. iOS has shown those itself;
-     * Android shows them now, because there this call is what the alarm triggers.
+     * Android shows them now, because there this call is what the alarm triggers. [strings] is the language in use.
      */
-    suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>)
+    suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>, strings: Strings)
 }
 
 /** Returns a function that asks for permission; the system decides whether a question appears. */

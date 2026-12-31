@@ -9,16 +9,19 @@ import android.os.CancellationSignal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.stopsmoking.app.core.i18n.LocalStrings
+import com.stopsmoking.app.core.i18n.Strings
 
 @Composable
 actual fun rememberBiometrics(): Biometrics {
     val context = LocalContext.current
-    return remember(context) { AndroidBiometrics(context) }
+    val strings = LocalStrings.current
+    return remember(context, strings) { AndroidBiometrics(context, strings) }
 }
 
-private class AndroidBiometrics(private val context: Context) : Biometrics {
-    override val useLabel = "Use fingerprint"
-    override val setUpHint = "Add a fingerprint in the phone's settings first"
+private class AndroidBiometrics(private val context: Context, private val strings: Strings) : Biometrics {
+    override val useLabel = strings.useFingerprint
+    override val setUpHint = strings.addFingerprint
 
     override fun available(): Boolean = can(BIOMETRIC_WEAK)
 
@@ -28,7 +31,7 @@ private class AndroidBiometrics(private val context: Context) : Biometrics {
         val builder = BiometricPrompt.Builder(context).setTitle(title)
         if (hasPin) {
             builder.setAllowedAuthenticators(BIOMETRIC_WEAK)
-                .setNegativeButton("Use PIN", context.mainExecutor) { _, _ -> }
+                .setNegativeButton(strings.usePin, context.mainExecutor) { _, _ -> }
         } else {
             builder.setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
         }

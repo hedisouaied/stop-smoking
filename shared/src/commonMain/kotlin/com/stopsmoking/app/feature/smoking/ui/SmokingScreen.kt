@@ -74,6 +74,8 @@ import com.stopsmoking.app.core.design.Space
 import com.stopsmoking.app.core.design.enumSaver
 import com.stopsmoking.app.core.design.signals
 import com.stopsmoking.app.core.gamification.LevelProgress
+import com.stopsmoking.app.core.i18n.LocalStrings
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.core.notifications.rememberNotificationRequest
 import com.stopsmoking.app.core.platform.BackHandler
 import com.stopsmoking.app.core.security.LocalAppLocked
@@ -91,15 +93,16 @@ fun smokingViewModel(): SmokingViewModel {
 }
 
 /** The dashboard has no icon here: it shows the lungs. */
-private enum class MainTab(val label: String, val title: String, val icon: ImageVector? = null, val selectedIcon: ImageVector? = null) {
-    DASHBOARD("Dashboard", "Stop Smoking"),
-    BADGES("Badges", "Badges", Icons.Outlined.MilitaryTech, Icons.Rounded.MilitaryTech),
-    HISTORY("History", "Streak history", Icons.Outlined.History, Icons.Rounded.History),
-    ANALYTICS("Analytics", "Analytics", Icons.Outlined.BarChart, Icons.Rounded.BarChart),
+private enum class MainTab(val label: (Strings) -> String, val title: (Strings) -> String, val icon: ImageVector? = null, val selectedIcon: ImageVector? = null) {
+    DASHBOARD({ it.dashboard }, { "Stop Smoking" }),
+    BADGES({ it.badgesTab }, { it.badgesTab }, Icons.Outlined.MilitaryTech, Icons.Rounded.MilitaryTech),
+    HISTORY({ it.history }, { it.historyTitle }, Icons.Outlined.History, Icons.Rounded.History),
+    ANALYTICS({ it.analytics }, { it.analytics }, Icons.Outlined.BarChart, Icons.Rounded.BarChart),
 }
 
 @Composable
 fun SmokingScreen(onBreathe: () -> Unit, onSettings: () -> Unit) {
+    val t = LocalStrings.current
     val model = smokingViewModel()
     val state by model.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable(stateSaver = enumSaver<MainTab>()) { mutableStateOf(MainTab.DASHBOARD) }
@@ -110,29 +113,29 @@ fun SmokingScreen(onBreathe: () -> Unit, onSettings: () -> Unit) {
     AskForNotifications(streakRunning = state?.running != null)
     BackHandler(tab != MainTab.DASHBOARD) { tab = MainTab.DASHBOARD }
 
-    LaunchedEffect(model) {
+    LaunchedEffect(model, t) {
         // Latest: a new message replaces the one on screen instead of waiting behind it.
         model.messages.collectLatest { message ->
             snackbar.currentSnackbarData?.dismiss()
             when (message) {
                 SmokingMessage.REGISTERED -> {
                     val result = snackbar.showSnackbar(
-                        "Cigarette registered. A new streak starts now.",
-                        actionLabel = "Undo",
+                        t.registered,
+                        actionLabel = t.undo,
                         duration = SnackbarDuration.Long,
                     )
                     if (result == SnackbarResult.ActionPerformed) model.undo()
                 }
-                SmokingMessage.STARTED -> snackbar.showSnackbar("Your smoke-free time is running.")
-                SmokingMessage.UNDONE -> snackbar.showSnackbar("Registration removed.")
-                SmokingMessage.UNDO_EXPIRED -> snackbar.showSnackbar("This cigarette is too old to undo.")
+                SmokingMessage.STARTED -> snackbar.showSnackbar(t.started)
+                SmokingMessage.UNDONE -> snackbar.showSnackbar(t.undone)
+                SmokingMessage.UNDO_EXPIRED -> snackbar.showSnackbar(t.undoExpired)
             }
         }
     }
 
     Scaffold(
         topBar = {
-            TopBar(tab.title, onSettings) {
+            TopBar(tab.title(t), onSettings) {
                 state?.let {
                     when (tab) {
                         MainTab.DASHBOARD -> LevelChip(it.level) { tab = MainTab.BADGES }
@@ -216,7 +219,7 @@ private fun TopBar(title: String, onSettings: () -> Unit, extra: @Composable () 
                 style = MaterialTheme.typography.headlineMedium,
             )
             extra()
-            IconButton(onSettings) { Icon(Icons.Outlined.Settings, contentDescription = "Settings") }
+            IconButton(onSettings) { Icon(Icons.Outlined.Settings, contentDescription = LocalStrings.current.settings) }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
@@ -225,14 +228,15 @@ private fun TopBar(title: String, onSettings: () -> Unit, extra: @Composable () 
 /** Level and XP at a glance; opens the badges, where the details are. */
 @Composable
 private fun LevelChip(level: LevelProgress, onClick: () -> Unit) {
+    val t = LocalStrings.current
     Box(
         Modifier
             .clip(CircleShape)
-            .clickable(onClickLabel = "Show badges", onClick = onClick)
+            .clickable(onClickLabel = t.showBadges, onClick = onClick)
             .minimumInteractiveComponentSize(),
         contentAlignment = Alignment.Center,
     ) {
-        CappedFontScale(1.3f) { Chip("Lv. ${level.level} · ${level.totalXp} XP") { MascotFigure(18.dp) } }
+        CappedFontScale(1.3f) { Chip(t.levelAndXp(level.level, level.totalXp)) { MascotFigure(18.dp) } }
     }
 }
 
@@ -242,7 +246,7 @@ private fun YearPicker(year: Int, years: IntRange, onYear: (Int) -> Unit) {
     Box {
         TextButton({ open = true }, enabled = years.first < years.last) {
             Text("$year", style = MaterialTheme.typography.titleMedium)
-            if (years.first < years.last) Icon(Icons.Rounded.ArrowDropDown, contentDescription = "Choose another year")
+            if (years.first < years.last) Icon(Icons.Rounded.ArrowDropDown, contentDescription = LocalStrings.current.chooseYear)
         }
         // A menu is a window of its own and would lie above the lock screen.
         DropdownMenu(open && !LocalAppLocked.current, onDismissRequest = { open = false }) {
@@ -255,6 +259,7 @@ private fun YearPicker(year: Int, years: IntRange, onYear: (Int) -> Unit) {
 
 @Composable
 private fun BottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
+    val t = LocalStrings.current
     val fresh = MaterialTheme.signals.fresh
     Column {
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -268,7 +273,7 @@ private fun BottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
                         if (tab == MainTab.DASHBOARD) LungsMark(current, Modifier.size(24.dp))
                         else Icon(checkNotNull(if (current) tab.selectedIcon else tab.icon), null)
                     },
-                    label = { CappedFontScale(1.2f) { Text(tab.label, maxLines = 1, softWrap = false) } },
+                    label = { CappedFontScale(1.2f) { Text(tab.label(t), maxLines = 1, softWrap = false) } },
                     modifier = Modifier.drawBehind {
                         if (current) {
                             val half = 24.dp.toPx()

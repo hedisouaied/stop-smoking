@@ -2,12 +2,13 @@
 name: StopSmoking
 options:
   bundleIdPrefix: com.stopsmoking
+  developmentLanguage: en
   deploymentTarget:
     iOS: "16.0"
 settings:
   base:
-    MARKETING_VERSION: "2.1.0"
-    CURRENT_PROJECT_VERSION: "3"
+    MARKETING_VERSION: "2.2.0"
+    CURRENT_PROJECT_VERSION: "4"
     SWIFT_VERSION: "5.0"
 targets:
   StopSmoking:
@@ -35,6 +36,7 @@ targets:
         CFBundleDisplayName: Stop Smoking
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, fr, ar]
         CADisableMinimumFrameDurationOnPhone: true
         ITSAppUsesNonExemptEncryption: false
         NSFaceIDUsageDescription: Unlocks the app, if you turn this on in the settings.

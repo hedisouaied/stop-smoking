@@ -178,29 +178,29 @@ class BadgesTest {
     @Test fun `progress runs to the next badge`() {
         val start = at("2027-01-01T00:00:00")
         val s = SmokeFreeMilestones.progress(start, start + 3.hours)
-        assertEquals("2 hours", s.previous!!.label)
-        assertEquals("4 hours", s.next!!.label)
+        assertEquals(2.hours, s.previous!!.after)
+        assertEquals(4.hours, s.next!!.after)
         assertEquals(0.75f, s.fractionOfNext, 0.001f)
         assertNull(SmokeFreeMilestones.progress(start, start + 3650.days).next)
     }
 }
 
 class RecoveryTest {
-    @Test fun `thirty points in order each with text and source`() {
+    @Test fun `thirty points in order each with a source`() {
         assertEquals(30, Recovery.points.size)
         assertEquals(Recovery.points.map { it.after }.distinct().sorted(), Recovery.points.map { it.after })
-        assertTrue(Recovery.points.all { it.title.isNotBlank() && it.text.length > 30 && it.sources.isNotBlank() })
+        assertTrue(Recovery.points.all { it.sources.isNotBlank() })
     }
 
     @Test fun `points are reached at the exact time and not before`() {
         assertNull(Recovery.reached(20.minutes - 1.milliseconds))
-        assertEquals("20 minutes", Recovery.reached(20.minutes)!!.label)
-        assertEquals("10 years", Recovery.reached(3650.days)!!.label)
+        assertEquals(20.minutes, Recovery.reached(20.minutes)!!.after)
+        assertEquals(3650.days, Recovery.reached(3650.days)!!.after)
     }
 
     @Test fun `the journey starts at the first point and stays at the last`() {
         assertEquals(listOf(0, 1, 2), Journey(Duration.ZERO).ahead.map { it.index })
-        assertEquals("12 hours", Journey(8.hours).ahead.first().value.label)
+        assertEquals(12.hours, Journey(8.hours).ahead.first().value.after)
         val end = Journey(9000.days)
         assertEquals(listOf(29), end.ahead.map { it.index })
         assertEquals(1f, end.fraction(Recovery.points.last()))

@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.stopsmoking.app.core.design.Chip
-import com.stopsmoking.app.core.design.Format
 import com.stopsmoking.app.core.design.MilestoneArt
 import com.stopsmoking.app.core.design.Page
 import com.stopsmoking.app.core.design.Panel
@@ -46,6 +45,8 @@ import com.stopsmoking.app.core.design.Tile
 import com.stopsmoking.app.core.design.TileGrid
 import com.stopsmoking.app.core.design.signals
 import com.stopsmoking.app.core.gamification.LevelProgress
+import com.stopsmoking.app.core.i18n.LocalStrings
+import com.stopsmoking.app.core.i18n.NONE
 import com.stopsmoking.app.core.streak.Milestone
 import com.stopsmoking.app.core.time.dateIn
 import com.stopsmoking.app.feature.smoking.domain.SmokeFreeMilestones
@@ -53,12 +54,13 @@ import com.stopsmoking.app.feature.smoking.domain.SmokeFreeMilestones
 /** Two views in one tab: the badges, and the timeline of what changes in the body. */
 @Composable
 fun BadgesTab(state: SmokingState) {
+    val t = LocalStrings.current
     var timeline by rememberSaveable { mutableStateOf(false) }
     // Each view starts at its own top.
     key(timeline) {
         Page {
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = Space.l)) {
-                listOf("Badges", "Timeline").forEachIndexed { i, label ->
+                listOf(t.badgesTab, t.timeline).forEachIndexed { i, label ->
                     SegmentedButton(
                         selected = timeline == (i == 1),
                         onClick = { timeline = i == 1 },
@@ -73,13 +75,14 @@ fun BadgesTab(state: SmokingState) {
 
 @Composable
 private fun Badges(state: SmokingState) {
+    val t = LocalStrings.current
     val active = state.stats.milestonesNow
     val start = state.running?.attempt?.startDate
     Column {
         LevelHeader(state.level)
-        SectionTitle("Smoke-free badges") {
+        SectionTitle(t.smokeFreeBadges) {
             Text(
-                "$active of ${SmokeFreeMilestones.all.size} lit",
+                t.badgesLit(active, SmokeFreeMilestones.all.size),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.signals.fresh,
             )
@@ -92,7 +95,7 @@ private fun Badges(state: SmokingState) {
                         val on = start?.plus(milestone.after)?.takeIf { it <= state.moment.now }
                         BadgeCard(
                             milestone,
-                            on?.let { Format.shortDate(it.dateIn(state.moment.zone)) },
+                            on?.let { t.shortDate(it.dateIn(state.moment.zone)) },
                             earned = on != null,
                             Modifier.weight(1f).fillMaxHeight(),
                         )
@@ -109,22 +112,22 @@ private fun Badges(state: SmokingState) {
             }
         }
         Text(
-            "Badges belong to the current streak. A cigarette puts them out; your XP, records and history stay.",
+            t.badgesNote,
             Modifier.padding(top = Space.m),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        SectionTitle("Personal records")
+        SectionTitle(t.records)
         TileGrid(
             listOf(
-                Tile("Longest streak", Format.duration(state.stats.longestStreak), "All time"),
+                Tile(t.longestStreak, t.duration(state.stats.longestStreak), t.allTime),
                 Tile(
-                    "Best month",
-                    state.bestMonth?.let { (_, events) -> Format.plural(events, "cigarette") } ?: Format.NONE,
-                    state.bestMonth?.first?.let(Format::monthYear) ?: "Needs one full tracked month",
+                    t.bestMonth,
+                    state.bestMonth?.let { (_, events) -> t.cigarettes(events) } ?: NONE,
+                    state.bestMonth?.first?.let(t::monthYear) ?: t.bestMonthNeeds,
                 ),
-                Tile("Highest level", "Level ${state.level.level}", "${state.level.totalXp} XP earned"),
+                Tile(t.highestLevel, t.level(state.level.level), t.xpEarned(state.level.totalXp)),
             ),
         )
     }
@@ -132,14 +135,15 @@ private fun Badges(state: SmokingState) {
 
 @Composable
 private fun LevelHeader(level: LevelProgress) {
+    val t = LocalStrings.current
     Panel(Modifier.semantics(mergeDescendants = true) {}) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.m)) {
-            Chip("Lv. ${level.level} · ${level.totalXp} XP")
+            Chip(t.levelAndXp(level.level, level.totalXp))
             ProgressTrack(level.fraction, Modifier.weight(1f))
-            Text("Level ${level.level + 1}", style = MaterialTheme.typography.labelLarge)
+            Text(t.level(level.level + 1), style = MaterialTheme.typography.labelLarge)
         }
         Text(
-            "${level.remaining} XP to go. XP is never taken away.",
+            t.xpToGo(level.remaining),
             Modifier.padding(top = Space.s),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -149,10 +153,12 @@ private fun LevelHeader(level: LevelProgress) {
 
 @Composable
 private fun BadgeCard(milestone: Milestone, date: String?, earned: Boolean, modifier: Modifier) {
+    val t = LocalStrings.current
+    val text = t.of(milestone)
     Panel(
         modifier.clearAndSetSemantics {
-            contentDescription = "${milestone.label}, ${milestone.title}, " +
-                if (earned) "earned ${date.orEmpty()}" else "locked, worth ${milestone.xp} XP"
+            contentDescription = "${text.label}, ${text.title}, " +
+                if (earned) t.badgeEarnedSpoken(date.orEmpty()) else t.badgeLockedSpoken(milestone.xp)
         },
         padding = PaddingValues(Space.s),
     ) {
@@ -168,13 +174,13 @@ private fun BadgeCard(milestone: Milestone, date: String?, earned: Boolean, modi
             }
         }
         Text(
-            milestone.label,
+            text.label,
             Modifier.fillMaxWidth().padding(top = Space.s),
             style = MaterialTheme.typography.titleSmall,
             textAlign = TextAlign.Center,
         )
         Text(
-            date ?: "${milestone.xp} XP",
+            date ?: t.xp(milestone.xp),
             Modifier.fillMaxWidth().padding(bottom = Space.xs),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

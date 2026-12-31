@@ -63,7 +63,7 @@ class BackupRepository(private val db: StopSmokingDatabase, private val settings
             try {
                 Parsed(json.decodeFromString(BackupData.serializer(), plain.decodeToString()))
             } catch (e: IllegalArgumentException) { // includes SerializationException and unreadable dates
-                throw BackupException("The backup content is not valid.", e)
+                throw BackupException(BackupProblem.INVALID, e)
             }
         }
         db.inTransaction {

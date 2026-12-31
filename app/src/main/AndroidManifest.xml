@@ -4,6 +4,9 @@
     <!-- No INTERNET permission on purpose: the app is unable to transmit anything. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Badges and phases are announced at their exact minute. Granted at install; Google Play would allow it only to
+         alarm and calendar apps, so a Play release would have to use SCHEDULE_EXACT_ALARM instead. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- A restart erases the alarm for the next badge. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 

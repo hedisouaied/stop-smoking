@@ -22,6 +22,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,19 +31,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.stopsmoking.app.LocalAppContainer
 import com.stopsmoking.app.core.design.BloomShape
-import com.stopsmoking.app.core.design.Format
 import com.stopsmoking.app.core.design.MascotFigure
 import com.stopsmoking.app.core.design.Space
 import com.stopsmoking.app.core.design.signals
+import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.platform.BackHandler
 import com.stopsmoking.app.core.platform.rememberLeaveApp
 import com.stopsmoking.app.core.security.PinHash
@@ -57,6 +60,7 @@ import kotlinx.coroutines.withContext
 /** Covers the whole app until the user proves who they are. */
 @Composable
 fun LockScreen(settings: AppSettings) {
+    val t = LocalStrings.current
     val biometrics = rememberBiometrics()
     val leaveApp = rememberLeaveApp()
     val lock = LocalAppContainer.current.appLock
@@ -67,7 +71,7 @@ fun LockScreen(settings: AppSettings) {
     fun askBiometric() {
         when {
             biometrics.available() || (!settings.pinEnabled && !biometrics.nothingEnrolled()) ->
-                biometrics.prompt("Unlock Stop Smoking", settings.pinEnabled, lock::unlock)
+                biometrics.prompt(t.unlockTitle, settings.pinEnabled, lock::unlock)
             // The phone itself has no lock left and there is no PIN: nothing could ever unlock this.
             !settings.pinEnabled -> lock.unlock()
         }
@@ -79,7 +83,7 @@ fun LockScreen(settings: AppSettings) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         if (settings.pinEnabled) {
             PinPad(
-                title = "Enter your PIN",
+                title = t.enterPin,
                 message = message,
                 enabled = !checking,
                 extraAction = if (settings.biometricEnabled && biometrics.available()) {
@@ -93,9 +97,9 @@ fun LockScreen(settings: AppSettings) {
                         message = when (val result = lock.tryPin(pin)) {
                             PinResult.Correct -> null
                             is PinResult.Wrong ->
-                                "Wrong PIN. ${Format.plural(result.attemptsLeft, "try", "tries")} before a pause."
+                                t.wrongPin(result.attemptsLeft)
                             is PinResult.Blocked ->
-                                "Too many wrong PINs. Try again in ${Format.duration((result.seconds + 59).seconds)}."
+                                t.pinBlocked(t.duration((result.seconds + 59).seconds))
                         }
                         checking = false
                     }
@@ -110,8 +114,8 @@ fun LockScreen(settings: AppSettings) {
                 verticalArrangement = Arrangement.Center,
             ) {
                 Mark()
-                Text("Stop Smoking is locked", Modifier.padding(Space.xl), style = MaterialTheme.typography.headlineSmall)
-                TextButton(::askBiometric) { Text("Unlock") }
+                Text(t.locked, Modifier.padding(Space.xl), style = MaterialTheme.typography.headlineSmall)
+                TextButton(::askBiometric) { Text(t.unlock) }
             }
         }
     }
@@ -120,14 +124,15 @@ fun LockScreen(settings: AppSettings) {
 /** Choosing a PIN: type it twice. */
 @Composable
 fun PinSetupScreen(onDone: () -> Unit) {
+    val t = LocalStrings.current
     val container = LocalAppContainer.current
     val scope = rememberCoroutineScope()
     var first by remember { mutableStateOf<String?>(null) }
-    var message by remember { mutableStateOf<String?>("There is no way to recover a forgotten PIN.") }
+    var message by remember { mutableStateOf<String?>(t.pinNoRecovery) }
     PinPad(
-        title = if (first == null) "Choose a ${PinHash.PIN_LENGTH}-digit PIN" else "Repeat the PIN",
+        title = if (first == null) t.choosePin(PinHash.PIN_LENGTH) else t.repeatPin,
         message = message,
-        extraAction = "Cancel" to onDone,
+        extraAction = t.cancel to onDone,
         onComplete = { pin ->
             when (first) {
                 null -> {
@@ -142,7 +147,7 @@ fun PinSetupScreen(onDone: () -> Unit) {
                 }
                 else -> {
                     first = null
-                    message = "The two PINs were different. Start again."
+                    message = t.pinsDifferent
                 }
             }
         },
@@ -160,6 +165,7 @@ private fun PinPad(
     enabled: Boolean = true,
     extraAction: Pair<String, () -> Unit>? = null,
 ) {
+    val t = LocalStrings.current
     var pin by remember { mutableStateOf("") }
     fun press(digit: Char) {
         if (!enabled || pin.length >= PinHash.PIN_LENGTH) return
@@ -183,7 +189,7 @@ private fun PinPad(
         Row(
             Modifier
                 .padding(vertical = Space.xl)
-                .clearAndSetSemantics { contentDescription = "${pin.length} of ${PinHash.PIN_LENGTH} digits entered" },
+                .clearAndSetSemantics { contentDescription = t.digitsEntered(pin.length, PinHash.PIN_LENGTH) },
             horizontalArrangement = Arrangement.spacedBy(Space.m),
         ) {
             repeat(PinHash.PIN_LENGTH) { i ->
@@ -200,7 +206,7 @@ private fun PinPad(
             }
         }
         Text(
-            if (enabled) message.orEmpty() else "Checking…",
+            if (enabled) message.orEmpty() else t.checking,
             Modifier
                 .padding(bottom = Space.l)
                 .semantics { liveRegion = LiveRegionMode.Polite },
@@ -209,15 +215,18 @@ private fun PinPad(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        listOf("123", "456", "789", " 0<").forEach { row ->
-            Row(Modifier.padding(bottom = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
-                row.forEach { key ->
-                    when (key) {
-                        ' ' -> Spacer(Modifier.size(72.dp))
-                        '<' -> Key({ pin = pin.dropLast(1) }, Modifier.semantics { contentDescription = "Delete" }) {
-                            Icon(Icons.AutoMirrored.Rounded.Backspace, null)
+        // A keypad runs from left to right in every language.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            listOf("123", "456", "789", " 0<").forEach { row ->
+                Row(Modifier.padding(bottom = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.xl)) {
+                    row.forEach { key ->
+                        when (key) {
+                            ' ' -> Spacer(Modifier.size(72.dp))
+                            '<' -> Key({ pin = pin.dropLast(1) }, Modifier.semantics { contentDescription = t.delete }) {
+                                Icon(Icons.AutoMirrored.Rounded.Backspace, null)
+                            }
+                            else -> Key({ press(key) }) { Text("$key", style = MaterialTheme.typography.headlineMedium) }
                         }
-                        else -> Key({ press(key) }) { Text("$key", style = MaterialTheme.typography.headlineMedium) }
                     }
                 }
             }

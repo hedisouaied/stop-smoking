@@ -16,9 +16,9 @@ enum class StreakStatus {
 
 /**
  * A streak milestone; [xp] is paid once per streak attempt that reaches it. [key] is part of the
- * stored XP ledger, so it must never change for a milestone that already exists.
+ * stored XP ledger, so it must never change for a milestone that already exists. Its texts are in core/i18n.
  */
-data class Milestone(val after: Duration, val label: String, val title: String, val xp: Int) {
+data class Milestone(val after: Duration, val xp: Int) {
     val wholeDays: Int get() = after.inWholeDays.toInt()
     val key: String get() = if (wholeDays > 0) "$wholeDays" else "${after.inWholeHours}h"
 }

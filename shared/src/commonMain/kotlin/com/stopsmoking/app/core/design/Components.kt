@@ -77,7 +77,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, trailing: @Composa
             Modifier
                 .weight(1f)
                 .semantics { heading() },
-            style = MaterialTheme.typography.labelLarge.copy(letterSpacing = 1.2.sp),
+            style = MaterialTheme.typography.labelLarge.spread(1.2.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         trailing?.invoke()

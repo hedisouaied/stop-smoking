@@ -2,6 +2,8 @@ package com.stopsmoking.app.core.design
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -21,12 +23,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stopsmoking.app.core.i18n.LocalStrings
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.core.streak.Milestone
 import com.stopsmoking.shared.resources.*
 import com.stopsmoking.shared.resources.Res
@@ -54,8 +60,35 @@ fun LungsMark(filled: Boolean, modifier: Modifier = Modifier, color: Color = Loc
 /** The picture of one badge: its own pair of lungs, which are only an outline until earned. */
 @Composable
 fun MilestoneArt(milestone: Milestone, earned: Boolean, modifier: Modifier = Modifier, size: Dp = 88.dp) {
-    if (earned) Image(painterResource(BADGES.getValue(milestone.key).picture), null, modifier.size(size))
-    else LockedLungs(milestone, modifier.size(size))
+    if (!earned) return LockedLungs(milestone, modifier.size(size))
+    Box(modifier.size(size)) {
+        Image(painterResource(BADGES.getValue(milestone.key).picture), null, Modifier.fillMaxSize())
+        // The picture has the number; the unit is a word and depends on the language.
+        val t = LocalStrings.current
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.titleSmall.copy(color = MEDAL_INK, fontWeight = FontWeight(600))
+        Canvas(Modifier.fillMaxSize()) { medalUnit(milestone, measurer, t, style) }
+    }
+}
+
+private val MEDAL_INK = Color(0xFF49202B)
+
+/** From a month on, the medal is a rosette instead of a shield. */
+private val Milestone.isRosette: Boolean get() = wholeDays >= 30
+
+/** Text is part of the drawing: sized by the canvas, not by the system text size, and never wider than [maxWidth]. */
+private fun DrawScope.medalText(measurer: TextMeasurer, text: String, style: TextStyle, height: Float, centerY: Float, maxWidth: Float) {
+    val unit = size.width / VIEW
+    fun layout(height: Float) = (height * unit).toSp().let { measurer.measure(text, style.copy(fontSize = it, lineHeight = it, letterSpacing = 0.sp), softWrap = false) }
+    var layout = layout(height)
+    if (layout.size.width > maxWidth * unit) layout = layout(height * maxWidth * unit / layout.size.width)
+    drawText(layout, topLeft = Offset((256f - LEFT) * unit - layout.size.width / 2f, (centerY - TOP) * unit - layout.size.height / 2f))
+}
+
+private fun DrawScope.medalUnit(milestone: Milestone, measurer: TextMeasurer, t: Strings, style: TextStyle) {
+    val unit = t.of(milestone).unit
+    if (milestone.isRosette) medalText(measurer, unit, style, 28f * t.medalScale, 424f, 134f)
+    else medalText(measurer, unit, style, 28f * t.medalScale, 432f, 104f)
 }
 
 /** Dashed lungs wearing the medal still to be won. */
@@ -64,6 +97,7 @@ private fun LockedLungs(milestone: Milestone, modifier: Modifier) {
     val badge = BADGES.getValue(milestone.key)
     val line = MaterialTheme.colorScheme.outline
     val card = MaterialTheme.colorScheme.surfaceContainer
+    val t = LocalStrings.current
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.titleSmall.copy(color = line, fontWeight = FontWeight(600))
     Canvas(modifier) {
@@ -79,22 +113,15 @@ private fun LockedLungs(milestone: Milestone, modifier: Modifier) {
                 for (eye in listOf(-34f, 34f)) drawOval(line, Offset(x + eye - 9f, 250f), Size(18f, 24f))
             }
             drawPath(LungPaths.smiles, line, style = solid(7f))
-            if (milestone.wholeDays >= 30) {
+            if (milestone.isRosette) {
                 medal(LungPaths.ribbons)
                 medal(LungPaths.rosette)
             } else {
                 medal(LungPaths.shield)
             }
         }
-        // The text is part of the drawing: sized by the canvas, not by the system text size.
-        fun text(text: String, height: Float, centerY: Float) {
-            val unit = size.width / VIEW
-            val font = (height * unit).toSp()
-            val layout = measurer.measure(text, style.copy(fontSize = font, lineHeight = font, letterSpacing = 0.sp))
-            drawText(layout, topLeft = Offset((256f - LEFT) * unit - layout.size.width / 2f, (centerY - TOP) * unit - layout.size.height / 2f))
-        }
-        text(badge.number, 74f, 376f)
-        text(badge.unit, if (badge.unit.length > 6) 21f else 28f, 428f)
+        medalText(measurer, badge.number, style, 74f, 376f, 134f)
+        medalUnit(milestone, measurer, t, style)
     }
 }
 
@@ -123,39 +150,39 @@ private object LungPaths {
     private fun path(data: String) = PathParser().parsePathString(data).toPath()
 }
 
-/** The picture of a badge and what its medal says. */
-private class Badge(val number: String, val unit: String, val picture: DrawableResource)
+/** The picture of a badge and the number on its medal; the word below it is in core/i18n. */
+private class Badge(val number: String, val picture: DrawableResource)
 
 /** By [Milestone.key]. */
 private val BADGES = mapOf(
-    "1h" to Badge("1", "HOUR", Res.drawable.badge_h1),
-    "2h" to Badge("2", "HOURS", Res.drawable.badge_h2),
-    "4h" to Badge("4", "HOURS", Res.drawable.badge_h4),
-    "8h" to Badge("8", "HOURS", Res.drawable.badge_h8),
-    "16h" to Badge("16", "HOURS", Res.drawable.badge_h16),
-    "1" to Badge("1", "DAY", Res.drawable.badge_d1),
-    "2" to Badge("2", "DAYS", Res.drawable.badge_d2),
-    "3" to Badge("3", "DAYS", Res.drawable.badge_d3),
-    "4" to Badge("4", "DAYS", Res.drawable.badge_d4),
-    "5" to Badge("5", "DAYS", Res.drawable.badge_d5),
-    "6" to Badge("6", "DAYS", Res.drawable.badge_d6),
-    "7" to Badge("1", "WEEK", Res.drawable.badge_w1),
-    "14" to Badge("2", "WEEKS", Res.drawable.badge_w2),
-    "21" to Badge("3", "WEEKS", Res.drawable.badge_w3),
-    "30" to Badge("1", "MONTH", Res.drawable.badge_m1),
-    "60" to Badge("2", "MONTHS", Res.drawable.badge_m2),
-    "90" to Badge("3", "MONTHS", Res.drawable.badge_m3),
-    "120" to Badge("4", "MONTHS", Res.drawable.badge_m4),
-    "150" to Badge("5", "MONTHS", Res.drawable.badge_m5),
-    "180" to Badge("½", "YEAR", Res.drawable.badge_m6),
-    "240" to Badge("8", "MONTHS", Res.drawable.badge_m8),
-    "300" to Badge("10", "MONTHS", Res.drawable.badge_m10),
-    "365" to Badge("1", "YEAR", Res.drawable.badge_y1),
-    "455" to Badge("1", "+3 MONTHS", Res.drawable.badge_y1q),
-    "545" to Badge("1½", "YEARS", Res.drawable.badge_y1h),
-    "730" to Badge("2", "YEARS", Res.drawable.badge_y2),
-    "1460" to Badge("4", "YEARS", Res.drawable.badge_y4),
-    "3650" to Badge("10", "YEARS", Res.drawable.badge_y10),
+    "1h" to Badge("1", Res.drawable.badge_h1),
+    "2h" to Badge("2", Res.drawable.badge_h2),
+    "4h" to Badge("4", Res.drawable.badge_h4),
+    "8h" to Badge("8", Res.drawable.badge_h8),
+    "16h" to Badge("16", Res.drawable.badge_h16),
+    "1" to Badge("1", Res.drawable.badge_d1),
+    "2" to Badge("2", Res.drawable.badge_d2),
+    "3" to Badge("3", Res.drawable.badge_d3),
+    "4" to Badge("4", Res.drawable.badge_d4),
+    "5" to Badge("5", Res.drawable.badge_d5),
+    "6" to Badge("6", Res.drawable.badge_d6),
+    "7" to Badge("1", Res.drawable.badge_w1),
+    "14" to Badge("2", Res.drawable.badge_w2),
+    "21" to Badge("3", Res.drawable.badge_w3),
+    "30" to Badge("1", Res.drawable.badge_m1),
+    "60" to Badge("2", Res.drawable.badge_m2),
+    "90" to Badge("3", Res.drawable.badge_m3),
+    "120" to Badge("4", Res.drawable.badge_m4),
+    "150" to Badge("5", Res.drawable.badge_m5),
+    "180" to Badge("½", Res.drawable.badge_m6),
+    "240" to Badge("8", Res.drawable.badge_m8),
+    "300" to Badge("10", Res.drawable.badge_m10),
+    "365" to Badge("1", Res.drawable.badge_y1),
+    "455" to Badge("1", Res.drawable.badge_y1q),
+    "545" to Badge("1½", Res.drawable.badge_y1h),
+    "730" to Badge("2", Res.drawable.badge_y2),
+    "1460" to Badge("4", Res.drawable.badge_y4),
+    "3650" to Badge("10", Res.drawable.badge_y10),
 )
 
 /** Fresh light from above, behind the content of a card. */

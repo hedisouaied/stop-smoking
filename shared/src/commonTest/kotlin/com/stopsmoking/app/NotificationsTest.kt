@@ -1,15 +1,17 @@
 package com.stopsmoking.app
 
 import com.stopsmoking.app.core.gamification.XpLedger
+import com.stopsmoking.app.core.i18n.Language
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.core.notifications.Announcer
 import com.stopsmoking.app.core.notifications.PhoneNotifications
 import com.stopsmoking.app.core.notifications.Planned
 import com.stopsmoking.app.core.settings.SettingsRepository
 import com.stopsmoking.app.feature.smoking.data.SmokingRepository
 import com.stopsmoking.app.feature.smoking.domain.Announcement
-import com.stopsmoking.app.feature.smoking.domain.Announcements
 import com.stopsmoking.app.feature.smoking.domain.Recovery
 import com.stopsmoking.app.feature.smoking.domain.SmokeFreeMilestones
+import com.stopsmoking.app.feature.smoking.domain.announcements
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +27,7 @@ class NotificationsTest : PlatformTest() {
         val shown = mutableListOf<String>()
         var upcoming = emptyList<Planned>()
         override suspend fun allowed() = allowed
-        override suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>) {
+        override suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>, strings: Strings) {
             shown += missed.map { it.id }
             this.upcoming = upcoming
         }
@@ -41,10 +43,13 @@ class NotificationsTest : PlatformTest() {
     @AfterTest fun close() = db.close()
 
     @Test fun `every badge and every phase has one notification and iOS can hold them all`() {
-        assertEquals(SmokeFreeMilestones.all.size + Recovery.points.size, Announcements.all.size)
-        assertEquals(Announcements.all.size, Announcements.all.map { it.id }.toSet().size)
-        assertTrue(Announcements.all.size <= 64)
-        assertTrue(Announcements.all.all { it.title.isNotBlank() && it.text.isNotBlank() })
+        for (language in Language.entries) {
+            val all = language.strings.announcements()
+            assertEquals(SmokeFreeMilestones.all.size + Recovery.points.size, all.size)
+            assertEquals(all.size, all.map { it.id }.toSet().size)
+            assertTrue(all.size <= 64)
+            assertTrue(all.all { it.title.isNotBlank() && it.text.isNotBlank() })
+        }
     }
 
     @Test fun `nothing is planned before a streak runs`() = runTest {
@@ -65,6 +70,19 @@ class NotificationsTest : PlatformTest() {
         announcer.sync()
         assertEquals(listOf("phase-20", "badge-1h", "phase-60", "badge-2h", "phase-120"), phone.shown)
         assertEquals(start + 4.hours, phone.upcoming.first().at)
+    }
+
+    @Test fun `another language replaces the texts of the plan but shows nothing again`() = runTest {
+        smoking.start()
+        settings.setLanguage(Language.FRENCH)
+        clock.advance(20.minutes)
+        announcer.sync()
+        assertEquals("Récupération\u00A0: Le nettoyage commence", phone.upcoming.first { it.announcement.id == "phase-60" }.announcement.title)
+        val before = phone.shown.size
+        settings.setLanguage(Language.ARABIC)
+        announcer.sync()
+        assertEquals("التعافي: بداية التنظيف", phone.upcoming.first { it.announcement.id == "phase-60" }.announcement.title)
+        assertEquals(before, phone.shown.size)
     }
 
     @Test fun `a cigarette plans the new streak and undo brings the old plan back`() = runTest {

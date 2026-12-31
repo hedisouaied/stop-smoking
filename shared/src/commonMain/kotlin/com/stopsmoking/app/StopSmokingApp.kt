@@ -17,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +28,8 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import com.stopsmoking.app.core.design.LoadingScreen
 import com.stopsmoking.app.core.design.StopSmokingTheme
 import com.stopsmoking.app.core.design.isDark
+import com.stopsmoking.app.core.i18n.Language
+import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.security.LocalAppLocked
 import com.stopsmoking.app.core.settings.AppSettings
 import com.stopsmoking.app.feature.settings.LockScreen
@@ -51,10 +55,16 @@ fun StopSmokingApp(container: AppContainer, system: @Composable (settings: AppSe
     LaunchedEffect(container, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { container.announcer.follow() }
     }
-    Box(Modifier.fillMaxSize()) {
-        settings?.let { LoadedApp(container, it, loading, system) }
-        AnimatedVisibility(loading || settings == null, enter = EnterTransition.None, exit = fadeOut(tween(300))) {
-            StopSmokingTheme(dark = true) { LoadingScreen() }
+    val strings = settings?.strings ?: Language.ofPhone().strings
+    CompositionLocalProvider(
+        LocalStrings provides strings,
+        LocalLayoutDirection provides if (strings.rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            settings?.let { LoadedApp(container, it, loading, system) }
+            AnimatedVisibility(loading || settings == null, enter = EnterTransition.None, exit = fadeOut(tween(300))) {
+                StopSmokingTheme(dark = true) { LoadingScreen() }
+            }
         }
     }
 }

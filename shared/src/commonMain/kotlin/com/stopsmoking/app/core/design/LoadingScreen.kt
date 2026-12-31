@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.stopsmoking.app.core.i18n.LocalStrings
 
 /** Same size and place as on the system's own launch screens, so the lungs there seem to come alive. */
 private val FIGURE = 160.dp
@@ -47,6 +48,7 @@ fun LoadingScreen() {
     val lean by motion.animateFloat(
         0f, 1f, infiniteRepeatable(tween(HOP_MILLIS * 4, easing = LinearEasing), RepeatMode.Restart),
     )
+    val loading = LocalStrings.current.loading
     val text = remember { Animatable(0f) }
     LaunchedEffect(Unit) { text.animateTo(1f, tween(400)) }
 
@@ -56,7 +58,7 @@ fun LoadingScreen() {
             .background(MaterialTheme.colorScheme.background)
             // Touches must not reach the app underneath.
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
-            .clearAndSetSemantics { contentDescription = "Loading" },
+            .clearAndSetSemantics { contentDescription = loading },
         contentAlignment = Alignment.Center,
     ) {
         MascotFigure(
