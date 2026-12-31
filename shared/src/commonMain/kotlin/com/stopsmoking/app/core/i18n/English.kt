@@ -433,7 +433,7 @@ object English : Strings() {
     override val restored = "Backup restored."
     override val restoreUnreadable = "The file could not be read. Nothing was changed."
     override fun of(problem: BackupProblem) = when (problem) {
-        BackupProblem.NOT_A_BACKUP -> "This is not a Stop Smoking backup file."
+        BackupProblem.NOT_A_BACKUP -> "This is not an $APP_NAME backup file."
         BackupProblem.NEWER_VERSION -> "This backup was made by a newer version of the app."
         BackupProblem.DAMAGED -> "This backup file is damaged."
         BackupProblem.WRONG_PASSWORD -> "Wrong password, or the backup file is damaged."
@@ -441,8 +441,8 @@ object English : Strings() {
     } + " Nothing was changed."
     override val cleared = "All data cleared."
 
-    override val unlockTitle = "Unlock Stop Smoking"
-    override val locked = "Stop Smoking is locked"
+    override val unlockTitle = "Unlock $APP_NAME"
+    override val locked = "$APP_NAME is locked"
     override val unlock = "Unlock"
     override val enterPin = "Enter your PIN"
     override fun wrongPin(attemptsLeft: Int) = "Wrong PIN. ${plural(attemptsLeft, "try", "tries")} before a pause."

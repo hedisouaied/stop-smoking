@@ -1,4 +1,4 @@
-# Stop Smoking
+# ExSmoker
 
 *Your body deserves better.*
 
@@ -10,9 +10,12 @@ iOS 16 or newer.
 It started as the smoking module of MY 2027 and is now a separate app: its own code, application ID
 (`com.stopsmoking.app`), database and signing key. The two apps can be installed side by side and share nothing.
 
+Up to 2.2.0 it was called Stop Smoking. The code, the application ID, the database and the signing key keep that name,
+so ExSmoker updates the old app and keeps its records.
+
 ## Install
 
-Copy `dist/StopSmoking-2.2.0.apk` to the phone, open it in the file manager and allow installs from that source.
+Copy `dist/ExSmoker-2.3.0.apk` to the phone, open it in the file manager and allow installs from that source.
 On Samsung, if it is refused, turn off **Settings > Security and privacy > Auto Blocker** while installing.
 
 To update, install the new file over the old app. Uninstalling deletes the records; export a backup first.

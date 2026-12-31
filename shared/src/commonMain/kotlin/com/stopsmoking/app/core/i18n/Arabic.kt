@@ -476,7 +476,7 @@ object Arabic : Strings() {
     override val restored = "تمت استعادة النسخة الاحتياطية."
     override val restoreUnreadable = "تعذّرت قراءة الملف. لم يتغيّر شيء."
     override fun of(problem: BackupProblem) = when (problem) {
-        BackupProblem.NOT_A_BACKUP -> "هذا ليس ملف نسخة احتياطية من Stop Smoking."
+        BackupProblem.NOT_A_BACKUP -> "هذا ليس ملف نسخة احتياطية من $APP_NAME."
         BackupProblem.NEWER_VERSION -> "أُنشئت هذه النسخة بإصدار أحدث من التطبيق."
         BackupProblem.DAMAGED -> "ملف النسخة الاحتياطية تالف."
         BackupProblem.WRONG_PASSWORD -> "كلمة المرور خاطئة، أو الملف تالف."
@@ -484,8 +484,8 @@ object Arabic : Strings() {
     } + " لم يتغيّر شيء."
     override val cleared = "تم مسح كل البيانات."
 
-    override val unlockTitle = "فتح قفل Stop Smoking"
-    override val locked = "تطبيق Stop Smoking مقفل"
+    override val unlockTitle = "فتح قفل $APP_NAME"
+    override val locked = "تطبيق $APP_NAME مقفل"
     override val unlock = "فتح القفل"
     override val enterPin = "أدخل رمز PIN"
     override fun wrongPin(attemptsLeft: Int) =

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.stopsmoking.app.core.i18n.APP_NAME
 import com.stopsmoking.app.core.i18n.LocalStrings
 
 /** Same size and place as on the system's own launch screens, so the lungs there seem to come alive. */
@@ -81,7 +82,7 @@ fun LoadingScreen() {
             verticalArrangement = Arrangement.spacedBy(Space.l),
         ) {
             Text(
-                "Stop Smoking",
+                APP_NAME,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 textAlign = TextAlign.Center,
