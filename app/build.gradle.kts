@@ -21,8 +21,8 @@ android {
         applicationId = "com.stopsmoking.app"
         minSdk = 33
         targetSdk = 37
-        versionCode = 4
-        versionName = "2.2.0"
+        versionCode = 5
+        versionName = "2.3.0"
     }
 
     signingConfigs {

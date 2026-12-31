@@ -57,6 +57,7 @@ import com.stopsmoking.app.core.design.ListPanel
 import com.stopsmoking.app.core.design.Page
 import com.stopsmoking.app.core.design.SectionTitle
 import com.stopsmoking.app.core.design.Space
+import com.stopsmoking.app.core.i18n.APP_NAME
 import com.stopsmoking.app.core.i18n.Language
 import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.notifications.rememberNotificationRequest
@@ -206,7 +207,7 @@ fun SettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                "Stop Smoking ${container.version}. ${t.tagline}",
+                "$APP_NAME ${container.version}. ${t.tagline}",
                 Modifier.padding(top = Space.s),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -225,7 +226,7 @@ fun SettingsScreen(onBack: () -> Unit, onSetPin: () -> Unit) {
         ) {
             close()
             model.prepareExport(it)
-            saveFile("stop-smoking-${container.clock.today()}.stopsmoking")
+            saveFile("exsmoker-${container.clock.today()}.exsmoker")
         }
         Dialog.RESTORE -> PasswordDialog(
             title = t.restoreTitle,

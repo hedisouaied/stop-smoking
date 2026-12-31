@@ -74,6 +74,7 @@ import com.stopsmoking.app.core.design.Space
 import com.stopsmoking.app.core.design.enumSaver
 import com.stopsmoking.app.core.design.signals
 import com.stopsmoking.app.core.gamification.LevelProgress
+import com.stopsmoking.app.core.i18n.APP_NAME
 import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.core.notifications.rememberNotificationRequest
@@ -94,7 +95,7 @@ fun smokingViewModel(): SmokingViewModel {
 
 /** The dashboard has no icon here: it shows the lungs. */
 private enum class MainTab(val label: (Strings) -> String, val title: (Strings) -> String, val icon: ImageVector? = null, val selectedIcon: ImageVector? = null) {
-    DASHBOARD({ it.dashboard }, { "Stop Smoking" }),
+    DASHBOARD({ it.dashboard }, { APP_NAME }),
     BADGES({ it.badgesTab }, { it.badgesTab }, Icons.Outlined.MilitaryTech, Icons.Rounded.MilitaryTech),
     HISTORY({ it.history }, { it.historyTitle }, Icons.Outlined.History, Icons.Rounded.History),
     ANALYTICS({ it.analytics }, { it.analytics }, Icons.Outlined.BarChart, Icons.Rounded.BarChart),

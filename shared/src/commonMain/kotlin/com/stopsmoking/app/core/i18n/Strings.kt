@@ -16,6 +16,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.YearMonth
 import kotlinx.datetime.toLocalDateTime
 
+/** The name people see, the same in every language. The launcher names are in strings.xml and iosApp/project.yml. */
+const val APP_NAME = "ExSmoker"
+
 /** Shown where there is no figure yet. */
 const val NONE = "–"
 

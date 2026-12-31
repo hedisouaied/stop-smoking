@@ -466,7 +466,7 @@ object French : Strings() {
     override val restored = "Sauvegarde restaurée."
     override val restoreUnreadable = "Impossible de lire le fichier. Rien n'a été modifié."
     override fun of(problem: BackupProblem) = when (problem) {
-        BackupProblem.NOT_A_BACKUP -> "Ce n'est pas une sauvegarde de Stop Smoking."
+        BackupProblem.NOT_A_BACKUP -> "Ce n'est pas une sauvegarde d'$APP_NAME."
         BackupProblem.NEWER_VERSION -> "Cette sauvegarde vient d'une version plus récente de l'application."
         BackupProblem.DAMAGED -> "Cette sauvegarde est endommagée."
         BackupProblem.WRONG_PASSWORD -> "Mot de passe incorrect, ou sauvegarde endommagée."
@@ -474,8 +474,8 @@ object French : Strings() {
     } + " Rien n'a été modifié."
     override val cleared = "Toutes les données sont effacées."
 
-    override val unlockTitle = "Déverrouiller Stop Smoking"
-    override val locked = "Stop Smoking est verrouillé"
+    override val unlockTitle = "Déverrouiller $APP_NAME"
+    override val locked = "$APP_NAME est verrouillé"
     override val unlock = "Déverrouiller"
     override val enterPin = "Entre ton code PIN"
     override fun wrongPin(attemptsLeft: Int) = "Code incorrect. Encore ${plural(attemptsLeft, "essai")} avant une pause."
