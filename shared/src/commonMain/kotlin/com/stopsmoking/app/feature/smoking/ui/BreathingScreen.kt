@@ -46,9 +46,9 @@ import com.stopsmoking.app.core.design.Chip
 import com.stopsmoking.app.core.design.MascotFigure
 import com.stopsmoking.app.core.design.ProgressTrack
 import com.stopsmoking.app.core.design.Space
-import com.stopsmoking.app.core.design.padded
 import com.stopsmoking.app.core.design.signals
 import com.stopsmoking.app.core.gamification.DailyMission
+import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.platform.KeepScreenOn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -59,6 +59,7 @@ private const val HALF_BREATH = 5
 /** One minute at six breaths a minute. The mission is paid only when the minute is complete. */
 @Composable
 fun BreathingScreen(onClose: () -> Unit) {
+    val t = LocalStrings.current
     val model = smokingViewModel()
     var elapsed by remember { mutableIntStateOf(0) }
     var done by remember { mutableStateOf(false) }
@@ -88,14 +89,14 @@ fun BreathingScreen(onClose: () -> Unit) {
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            FilledTonalIconButton(onClose) { Icon(Icons.Rounded.Close, contentDescription = "Stop") }
+            FilledTonalIconButton(onClose) { Icon(Icons.Rounded.Close, contentDescription = t.stop) }
             Spacer(Modifier.weight(1f))
-            Chip(if (done) "${DailyMission.BREATHING.xp} XP earned" else "+${DailyMission.BREATHING.xp} XP when complete")
+            Chip(if (done) t.xpEarned(DailyMission.BREATHING.xp) else t.xpWhenComplete(DailyMission.BREATHING.xp))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             BreathingLungs({ scale.value }, Modifier.widthIn(max = 320.dp).fillMaxWidth().aspectRatio(1f))
             Text(
-                if (done) "The craving passes. You stayed." else if (inhale) "Breathe in" else "Breathe out",
+                if (done) t.breatheDone else if (inhale) t.breatheIn else t.breatheOut,
                 Modifier
                     .padding(top = Space.xl)
                     .semantics { liveRegion = LiveRegionMode.Polite },
@@ -103,14 +104,14 @@ fun BreathingScreen(onClose: () -> Unit) {
                 textAlign = TextAlign.Center,
             )
             Text(
-                "${elapsed / 60}:${(elapsed % 60).padded()} / 1:00",
+                t.timer(elapsed, SECONDS),
                 Modifier.padding(vertical = Space.s),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
-                if (done) "Come back whenever you need another minute."
-                else if (inhale) "Let your chest rise slowly." else "Let it go, a little longer than feels natural.",
+                if (done) t.breatheDoneHint
+                else if (inhale) t.breatheInHint else t.breatheOutHint,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -118,7 +119,7 @@ fun BreathingScreen(onClose: () -> Unit) {
         }
         Box(Modifier.fillMaxWidth().heightIn(min = 56.dp), contentAlignment = Alignment.Center) {
             if (done) {
-                Button(onClose) { Text("Back to dashboard") }
+                Button(onClose) { Text(t.backToDashboard) }
             } else {
                 ProgressTrack(elapsed / SECONDS.toFloat(), color = MaterialTheme.colorScheme.secondary, height = 10.dp)
             }

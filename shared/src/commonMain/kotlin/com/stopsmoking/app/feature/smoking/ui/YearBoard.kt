@@ -23,10 +23,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import com.stopsmoking.app.core.design.Format
 import com.stopsmoking.app.core.design.Space
 import com.stopsmoking.app.core.design.signals
+import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.time.plusDays
 import com.stopsmoking.app.feature.smoking.domain.YearDay
 import kotlinx.coroutines.flow.map
@@ -50,14 +51,14 @@ private fun boardColors() = BoardColors(
 /** The whole year at once: one row per month, one mark per day, drawn from stored records. */
 @Composable
 fun YearBoard(year: Int, days: List<YearDay>, today: LocalDate, modifier: Modifier = Modifier) {
+    val t = LocalStrings.current
     val colors = boardColors()
     val measurer = rememberTextMeasurer()
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    val labels = remember(year, labelStyle) {
-        (1..12).map { measurer.measure(Format.month(YearMonth(year, it)).take(1), labelStyle) }
+    val labels = remember(year, labelStyle, t) {
+        (1..12).map { measurer.measure(t.monthInitial(YearMonth(year, it)), labelStyle) }
     }
-    val summary = "Year $year: ${days.count { it == YearDay.FREE }} smoke-free days, " +
-        "${days.count { it == YearDay.SMOKED }} days with a cigarette."
+    val summary = t.yearSpoken(year, days.count { it == YearDay.FREE }, days.count { it == YearDay.SMOKED })
 
     Canvas(
         modifier
@@ -68,14 +69,18 @@ fun YearBoard(year: Int, days: List<YearDay>, today: LocalDate, modifier: Modifi
         val cell = size.width / (COLUMNS + LABEL_CELLS)
         val rowHeight = size.height / 12
         val first = LocalDate(year, 1, 1)
+        // Starts on the side where reading starts.
+        val mirrored = layoutDirection == LayoutDirection.Rtl
+        fun side(x: Float) = if (mirrored) size.width - x else x
         for (month in 0 until 12) {
             val y = rowHeight * (month + 0.5f)
-            drawText(labels[month], topLeft = Offset(0f, y - labels[month].size.height / 2f))
+            val label = labels[month]
+            drawText(label, topLeft = Offset(if (mirrored) size.width - label.size.width else 0f, y - label.size.height / 2f))
         }
         days.forEachIndexed { i, state ->
             val date = first.plusDays(i)
             val center = Offset(
-                cell * (LABEL_CELLS + date.day - 0.5f),
+                side(cell * (LABEL_CELLS + date.day - 0.5f)),
                 rowHeight * (date.month.number - 0.5f),
             )
             mark(state, center, cell, colors)
@@ -95,11 +100,12 @@ private fun DrawScope.mark(state: YearDay, center: Offset, cell: Float, colors: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun YearBoardLegend(modifier: Modifier = Modifier) {
+    val t = LocalStrings.current
     val colors = boardColors()
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.l)) {
         listOf(
-            YearDay.FREE to "Smoke-free",
-            YearDay.SMOKED to "Smoked",
+            YearDay.FREE to t.smokeFree,
+            YearDay.SMOKED to t.smoked,
         ).forEach { (state, label) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Canvas(Modifier.size(12.dp)) { mark(state, center, size.width, colors) }

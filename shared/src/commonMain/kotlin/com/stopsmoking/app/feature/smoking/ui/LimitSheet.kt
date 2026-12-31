@@ -29,11 +29,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.stopsmoking.app.core.design.Space
+import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.settings.DAILY_LIMIT_MAX
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LimitSheet(current: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
+    val t = LocalStrings.current
     var value by rememberSaveable { mutableIntStateOf(current ?: 10) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -47,16 +49,16 @@ fun LimitSheet(current: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(Space.l),
         ) {
-            Text("Daily limit", style = MaterialTheme.typography.headlineSmall)
+            Text(t.limitTitle, style = MaterialTheme.typography.headlineSmall)
             Text(
-                "The most cigarettes you allow yourself in a day. Lower it step by step on the way to zero.",
+                t.limitText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 FilledTonalIconButton({ value-- }, enabled = value > 0) {
-                    Icon(Icons.Rounded.Remove, "One fewer")
+                    Icon(Icons.Rounded.Remove, t.oneFewer)
                 }
                 Text(
                     "$value",
@@ -65,7 +67,7 @@ fun LimitSheet(current: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 FilledTonalIconButton({ value++ }, enabled = value < DAILY_LIMIT_MAX) {
-                    Icon(Icons.Rounded.Add, "One more")
+                    Icon(Icons.Rounded.Add, t.oneMore)
                 }
             }
             Button(
@@ -73,8 +75,8 @@ fun LimitSheet(current: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
                 Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-            ) { Text("Save limit") }
-            if (current != null) TextButton({ onSave(null) }) { Text("Remove the limit") }
+            ) { Text(t.saveLimit) }
+            if (current != null) TextButton({ onSave(null) }) { Text(t.removeLimit) }
         }
     }
 }

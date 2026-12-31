@@ -29,11 +29,11 @@ data class MonthStat(
     val closed: Boolean,
 )
 
-enum class PartOfDay(val label: String, val hours: IntRange) {
-    MORNING("Morning", 5..11),
-    AFTERNOON("Afternoon", 12..17),
-    EVENING("Evening", 18..22),
-    NIGHT("Night", 23..28), // Until 5 in the morning.
+enum class PartOfDay(val hours: IntRange) {
+    MORNING(5..11),
+    AFTERNOON(12..17),
+    EVENING(18..22),
+    NIGHT(23..28), // Until 5 in the morning.
 }
 
 data class SmokingStats(

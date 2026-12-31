@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.stopsmoking.app.core.i18n.LocalStrings
 import kotlin.math.roundToInt
 
 data class ChartColumn(
@@ -74,6 +75,7 @@ fun ColumnChart(
     var selected by rememberSaveable(columns.size, initialSelection) { mutableIntStateOf(initialSelection) }
     var asTable by rememberSaveable { mutableStateOf(false) }
     val targetColor = MaterialTheme.signals.reset
+    val t = LocalStrings.current
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             columns.getOrNull(selected)?.let {
@@ -81,14 +83,14 @@ fun ColumnChart(
                     Text("${it.name}: ${it.valueText}", style = MaterialTheme.typography.titleSmall)
                     if (targetName != null) {
                         Text(
-                            it.targetText ?: "No $targetName set",
+                            it.targetText ?: t.noLimitSet,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
             }
-            TextButton({ asTable = !asTable }) { Text(if (asTable) "Show chart" else "Show table") }
+            TextButton({ asTable = !asTable }) { Text(if (asTable) t.showChart else t.showTable) }
         }
         if (asTable) {
             columns.forEachIndexed { i, c ->
@@ -166,7 +168,7 @@ fun ColumnChart(
                     drawLine(targetColor, Offset(0f, center.y), Offset(size.width, center.y), 1.5.dp.toPx(), pathEffect = dashes())
                 }
                 Text(
-                    targetName.replaceFirstChar(Char::uppercase),
+                    targetName,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

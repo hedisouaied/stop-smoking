@@ -1,8 +1,8 @@
 package com.stopsmoking.app
 
 import com.stopsmoking.app.core.data.StopSmokingDatabase
-import com.stopsmoking.app.core.design.Format
 import com.stopsmoking.app.core.gamification.Levels
+import com.stopsmoking.app.core.i18n.English
 import com.stopsmoking.app.core.security.AppLock
 import com.stopsmoking.app.core.security.PinHash
 import com.stopsmoking.app.core.security.PinResult
@@ -27,17 +27,17 @@ class CoreTest {
     }
 
     @Test fun `durations read naturally`() {
-        assertEquals("0 min", Format.duration(Duration.ZERO))
-        assertEquals("2 h 5 min", Format.duration(125.minutes))
-        assertEquals("3 d", Format.duration(3.days))
-        assertEquals("12 d 4 h", Format.duration(292.hours))
-        assertEquals("–", Format.duration(null))
+        assertEquals("0 min", English.duration(Duration.ZERO))
+        assertEquals("2 h 5 min", English.duration(125.minutes))
+        assertEquals("3 d", English.duration(3.days))
+        assertEquals("12 d 4 h", English.duration(292.hours))
+        assertEquals("–", English.duration(null))
     }
 
     @Test fun `dates and figures are written in one way everywhere`() {
-        assertEquals("4 Sept 2027, 08:05", Format.dateTime(at("2027-09-04T08:05:00"), TUNIS))
-        assertEquals(listOf("2", "2.5", "–"), listOf(2.0, 2.46, null).map(Format::decimal))
-        assertEquals(listOf("20% fewer", "50% more", "No change"), listOf(20.0, -50.0, 0.0).map(Format::reduction))
+        assertEquals("4 Sept 2027, 08:05", English.dateTime(at("2027-09-04T08:05:00"), TUNIS))
+        assertEquals(listOf("2", "2.5", "–"), listOf(2.0, 2.46, null).map(English::decimal))
+        assertEquals(listOf("20% fewer", "50% more", "No change"), listOf(20.0, -50.0, 0.0).map(English::reduction))
     }
 
     @Test fun `every schema step has a migration`() {

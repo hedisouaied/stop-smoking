@@ -19,6 +19,7 @@ Packages in `shared`:
 | `core/data` | Room database, converters |
 | `core/streak`, `core/gamification` | Streak lengths, milestones, XP ledger, levels |
 | `core/settings`, `core/security`, `core/backup` | DataStore preferences, PIN and biometric lock, encrypted backup |
+| `core/i18n` | Every text in English, French and Arabic; dates, figures and plurals |
 | `core/notifications` | One local notification for each badge and recovery phase |
 | `core/design` | Theme, components, charts, the lungs and badge pictures, loading screen |
 | `feature/smoking` | `data` (Room), `domain` (pure calculations), `ui` (Compose, view model) |
@@ -69,7 +70,7 @@ or removes XP.
 
 ## Recovery timeline
 
-`Recovery.kt` holds the 30 points, their wording and sources, checked December 2026. Where a source gives a range, a point
+`Recovery.kt` holds the 30 points and their sources, `core/i18n` their wording, checked December 2026. Where a source gives a range, a point
 inside it says so in its text.
 
 | Source | Used for |
@@ -83,20 +84,31 @@ inside it says so in its text.
 | [Cochrane](https://www.cochrane.org/evidence/CD013522_does-stopping-smoking-improve-mental-health) | Mental health after at least 6 weeks |
 | [Psychopharmacology 2013](https://link.springer.com/article/10.1007/s00213-012-2886-7) | Urges at 6 months |
 
+## Languages
+
+English, French and Arabic. The app follows the phone until a language is chosen in the settings; for any other language
+it speaks English. `Strings.kt` lists every text, and `English.kt`, `French.kt` and `Arabic.kt` each implement all of
+them, so a missing translation does not compile. A test compares the figures in the medical texts between the languages.
+
+Arabic turns the whole layout around, except the PIN keypad, and uses the digits 0 to 9. Its letters are joined, so
+`Theme.kt` removes all letter spacing. To add a language: one more subclass, one more entry in `Language`, and its code
+in `CFBundleLocalizations` (`project.yml`) with an `InfoPlist.strings`.
+
 ## Notifications
 
 `Announcements.kt` turns every badge and every phase into one notification, 58 in all. `Announcer` plans them again when
-a streak starts, ends or resumes, when the switch in the settings changes, and each time the app is opened. iOS holds the
-whole plan and shows it by itself; it allows 64 per app, and a test guards that. Android gets one inexact alarm for the
-next one, set again when it rings, after a restart and after an update. Android may deliver some minutes late to save
-battery. The time up to which a streak was announced is stored, so nothing is shown twice and an older streak, such as
+a streak starts, ends or resumes, when the switch or the language in the settings changes, and each time the app is opened. iOS holds the
+whole plan and shows it by itself; it allows 64 per app, and a test guards that. Android gets one exact alarm for the
+next one, set again when it rings, after a restart and after an update. Exact alarms use `USE_EXACT_ALARM`, granted at
+install. Google Play reserves it for alarm and calendar apps: a Play release would need `SCHEDULE_EXACT_ALARM`, or the
+inexact alarm the code falls back to, which Android may deliver up to an hour late. The time up to which a streak was announced is stored, so nothing is shown twice and an older streak, such as
 one from a backup, does not replay its past.
 
 ## Pictures
 
 All drawn for this app: `lungs.webp`, `badge_*.webp` (one per badge) and `phase_01` to `phase_30.webp` (one per point of
 the timeline). They share a square of 580 units starting at (-34, -50); `Mascot.kt` uses the same outline for locked badges
-and the tab icon. `splash_lungs.png` (Android) and `LaunchLogo` (iOS) show the figure at the 160 dp of the loading screen.
+and the tab icon, and writes the unit on each medal, because that word depends on the language. `splash_lungs.png` (Android) and `LaunchLogo` (iOS) show the figure at the 160 dp of the loading screen.
 
 ## Privacy
 

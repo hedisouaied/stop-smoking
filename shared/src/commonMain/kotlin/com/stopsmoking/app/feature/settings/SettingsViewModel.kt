@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.stopsmoking.app.AppContainer
 import com.stopsmoking.app.core.backup.BackupException
+import com.stopsmoking.app.core.i18n.Language
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.core.platform.BackupSource
 import com.stopsmoking.app.core.platform.BackupTarget
 import com.stopsmoking.app.core.platform.SaveResult
@@ -20,8 +22,10 @@ import kotlinx.coroutines.launch
 
 class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     private val settings = container.settings
-    private val messageChannel = Channel<String>(Channel.BUFFERED)
-    val messages: Flow<String> = messageChannel.receiveAsFlow()
+    private val messageChannel = Channel<(Strings) -> String>(Channel.BUFFERED)
+
+    /** Each picks its text from the language in use. */
+    val messages: Flow<(Strings) -> String> = messageChannel.receiveAsFlow()
 
     // Held only between choosing the password and choosing the file.
     private var exportPassword: String? = null
@@ -30,6 +34,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         settings.settings.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun setTheme(theme: ThemePreference) = launch { settings.setTheme(theme) }
+    fun setLanguage(language: Language) = launch { settings.setLanguage(language) }
     fun setBiometric(enabled: Boolean) = launch {
         if (enabled) container.appLock.unlock()
         settings.setBiometric(enabled)
@@ -48,24 +53,24 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
         exportPassword = null
         if (target == null) return@launch
         if (password == null) {
-            messageChannel.send("The export was interrupted. Start it again.")
+            messageChannel.send { it.exportInterrupted }
             return@launch
         }
         when (target.write(container.backup.export(password))) {
-            SaveResult.SAVED -> messageChannel.send("Backup saved.")
-            SaveResult.FAILED -> messageChannel.send("The file could not be written. Try another folder.")
+            SaveResult.SAVED -> messageChannel.send { it.exportSaved }
+            SaveResult.FAILED -> messageChannel.send { it.exportFailed }
             SaveResult.CANCELLED -> Unit
         }
     }
 
     fun restore(source: BackupSource, password: String) = launch {
         val bytes = source.read()
-        val message = if (bytes == null) "The file could not be read. Nothing was changed." else try {
+        val message: (Strings) -> String = if (bytes == null) ({ it.restoreUnreadable }) else try {
             container.backup.restore(bytes, password)
             container.smoking.settle()
-            "Backup restored."
+            ({ it.restored })
         } catch (e: BackupException) {
-            "${e.message} Nothing was changed."
+            ({ it.of(e.problem) })
         }
         messageChannel.send(message)
     }
@@ -73,7 +78,7 @@ class SettingsViewModel(private val container: AppContainer) : ViewModel() {
     fun clearAll() = launch {
         container.backup.clearEverything()
         container.smoking.settle()
-        messageChannel.send("All data cleared.")
+        messageChannel.send { it.cleared }
     }
 
     private fun launch(block: suspend CoroutineScope.() -> Unit) {

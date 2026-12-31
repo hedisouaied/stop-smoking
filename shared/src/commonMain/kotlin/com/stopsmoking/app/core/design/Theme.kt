@@ -18,8 +18,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.stopsmoking.app.core.i18n.LocalStrings
 import com.stopsmoking.app.core.settings.ThemePreference
 import com.stopsmoking.shared.resources.Res
 import com.stopsmoking.shared.resources.readex_pro
@@ -129,13 +131,14 @@ private fun readex() = FontFamily(
     },
 )
 
-private fun typography(family: FontFamily): Typography {
+/** Arabic letters are joined, so they may be neither spread nor squeezed: [spacing] is false for them. */
+private fun typography(family: FontFamily, spacing: Boolean): Typography {
     fun style(size: Int, line: Int, weight: Int, tracking: Double = 0.0) = TextStyle(
         fontFamily = family,
         fontSize = size.sp,
         lineHeight = line.sp,
         fontWeight = FontWeight(weight),
-        letterSpacing = tracking.sp,
+        letterSpacing = if (spacing) tracking.sp else 0.sp,
         // Digits of equal width, so that a running time does not shake.
         fontFeatureSettings = "tnum",
     )
@@ -157,6 +160,10 @@ private fun typography(family: FontFamily): Typography {
         labelSmall = style(11, 16, 500),
     )
 }
+
+/** Spread letters for small headings, where the script allows it. */
+@Composable
+fun TextStyle.spread(by: TextUnit): TextStyle = if (LocalStrings.current.rightToLeft) this else copy(letterSpacing = by)
 
 private val AppShapes = Shapes(
     extraSmall = RoundedCornerShape(6.dp),
@@ -187,7 +194,8 @@ fun isDark(theme: ThemePreference): Boolean = when (theme) {
 @Composable
 fun StopSmokingTheme(dark: Boolean = true, content: @Composable () -> Unit) {
     val family = readex()
-    val type = remember(family) { typography(family) }
+    val spacing = !LocalStrings.current.rightToLeft
+    val type = remember(family, spacing) { typography(family, spacing) }
     CompositionLocalProvider(LocalSignals provides if (dark) DarkSignals else LightSignals) {
         MaterialTheme(
             colorScheme = if (dark) DarkColors else LightColors,

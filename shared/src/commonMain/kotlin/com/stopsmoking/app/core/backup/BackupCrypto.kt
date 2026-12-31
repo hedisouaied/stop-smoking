@@ -2,7 +2,10 @@ package com.stopsmoking.app.core.backup
 
 import com.stopsmoking.app.core.security.Crypto
 
-class BackupException(message: String, cause: Throwable? = null) : Exception(message, cause)
+/** Why a file cannot be restored; the texts are in core/i18n. */
+enum class BackupProblem { NOT_A_BACKUP, NEWER_VERSION, DAMAGED, WRONG_PASSWORD, INVALID }
+
+class BackupException(val problem: BackupProblem, cause: Throwable? = null) : Exception(problem.name, cause)
 
 /**
  * Password-encrypted container: "STSM" | format (1) | iterations (4) | salt (16) | iv (12) |
@@ -28,17 +31,17 @@ object BackupCrypto {
 
     fun decrypt(file: ByteArray, password: String): ByteArray {
         if (file.size <= HEADER || !file.copyOf(4).contentEquals(MAGIC)) {
-            throw BackupException("This is not a Stop Smoking backup file.")
+            throw BackupException(BackupProblem.NOT_A_BACKUP)
         }
-        if (file[4] != FORMAT) throw BackupException("This backup was made by a newer version of the app.")
+        if (file[4] != FORMAT) throw BackupException(BackupProblem.NEWER_VERSION)
         val iterations = file.intAt(5)
         // The count comes from an untrusted file: bound it so that it cannot hang the app.
-        if (iterations !in 1..2_000_000) throw BackupException("This backup file is damaged.")
+        if (iterations !in 1..2_000_000) throw BackupException(BackupProblem.DAMAGED)
         val salt = file.copyOfRange(9, 9 + SALT)
         val iv = file.copyOfRange(9 + SALT, HEADER)
         val sealed = file.copyOfRange(HEADER, file.size)
         return Crypto.open(Crypto.deriveKey(password, salt, iterations), iv, file.copyOf(HEADER), sealed)
-            ?: throw BackupException("Wrong password, or the backup file is damaged.")
+            ?: throw BackupException(BackupProblem.WRONG_PASSWORD)
     }
 
     // Big-endian, as in the first version of the format.

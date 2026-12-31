@@ -3,6 +3,7 @@ package com.stopsmoking.app.core.notifications
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.feature.smoking.domain.Announcement
 import kotlin.coroutines.resume
 import kotlin.time.Clock
@@ -46,7 +47,7 @@ class IosNotifications : PhoneNotifications {
         }
     }
 
-    override suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>) {
+    override suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>, strings: Strings) {
         center.removeAllPendingNotificationRequests()
         val now = Clock.System.now()
         upcoming.forEach { (at, announcement) ->

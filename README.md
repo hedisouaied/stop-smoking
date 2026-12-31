@@ -4,7 +4,7 @@
 
 A private, offline Android and iPhone app for cutting down and quitting cigarettes: smoke-free streaks, 28 badges, a
 30-point recovery timeline with sources and a picture of the lungs at every point, daily missions, a daily limit,
-analytics and history. Kotlin Multiplatform, Compose Multiplatform, Material 3, Room and DataStore. Android 13 or newer,
+analytics and history. In English, French and Arabic. Kotlin Multiplatform, Compose Multiplatform, Material 3, Room and DataStore. Android 13 or newer,
 iOS 16 or newer.
 
 It started as the smoking module of MY 2027 and is now a separate app: its own code, application ID
@@ -12,7 +12,7 @@ It started as the smoking module of MY 2027 and is now a separate app: its own c
 
 ## Install
 
-Copy `dist/StopSmoking-2.0.0.apk` to the phone, open it in the file manager and allow installs from that source.
+Copy `dist/StopSmoking-2.2.0.apk` to the phone, open it in the file manager and allow installs from that source.
 On Samsung, if it is refused, turn off **Settings > Security and privacy > Auto Blocker** while installing.
 
 To update, install the new file over the old app. Uninstalling deletes the records; export a backup first.

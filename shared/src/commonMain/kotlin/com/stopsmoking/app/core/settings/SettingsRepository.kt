@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.stopsmoking.app.core.i18n.Language
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.core.notifications.Announced
 import com.stopsmoking.app.core.security.PinHash
 import kotlin.time.Instant
@@ -29,7 +31,11 @@ data class AppSettings(
     val notifications: Boolean = true,
     /** The permission question has been shown once without the user asking for it. */
     val notificationsAsked: Boolean = false,
+    /** Null follows the phone. */
+    val language: Language? = null,
 ) {
+    val spoken: Language get() = language ?: Language.ofPhone()
+    val strings: Strings get() = spoken.strings
     val lockEnabled: Boolean get() = biometricEnabled || pinEnabled
 }
 
@@ -45,12 +51,14 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             dailyLimit = p[DAILY_LIMIT],
             notifications = p[NOTIFICATIONS] ?: true,
             notificationsAsked = p[NOTIFICATIONS_ASKED] ?: false,
+            language = Language.entries.firstOrNull { it.code == p[LANGUAGE] },
         )
     }
 
     suspend fun current(): AppSettings = settings.first()
 
     suspend fun setTheme(theme: ThemePreference) = set { it[THEME] = theme.name }
+    suspend fun setLanguage(language: Language) = set { it[LANGUAGE] = language.code }
     suspend fun setBiometric(enabled: Boolean) = set { it[BIOMETRIC] = enabled }
     suspend fun setDailyLimit(limit: Int?) = set { if (limit == null) it.remove(DAILY_LIMIT) else it[DAILY_LIMIT] = limit }
 
@@ -101,6 +109,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     private companion object {
         val THEME = stringPreferencesKey("theme")
+        val LANGUAGE = stringPreferencesKey("language")
         val BIOMETRIC = booleanPreferencesKey("biometric_enabled")
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_FAILURES = intPreferencesKey("pin_failures")

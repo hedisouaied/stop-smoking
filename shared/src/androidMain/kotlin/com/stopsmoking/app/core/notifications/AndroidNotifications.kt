@@ -15,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import com.stopsmoking.app.ContainerOwner
+import com.stopsmoking.app.core.i18n.Strings
 import com.stopsmoking.app.feature.smoking.domain.Announcement
 import com.stopsmoking.shared.R
 import kotlinx.coroutines.CoroutineScope
@@ -28,22 +29,27 @@ class AndroidNotifications(private val context: Context) : PhoneNotifications {
 
     override suspend fun allowed(): Boolean = manager.areNotificationsEnabled()
 
-    override suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>) {
+    override suspend fun plan(missed: List<Announcement>, upcoming: List<Planned>, strings: Strings) {
+        // Known to the system again on every plan, so that its name follows the language.
+        manager.createNotificationChannel(
+            NotificationChannel(CHANNEL, strings.notificationChannel, NotificationManager.IMPORTANCE_DEFAULT),
+        )
         missed.forEach(::show)
         val alarm = PendingIntent.getBroadcast(
             context, 0, Intent(context, AchievementReceiver::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val next = upcoming.minByOrNull { it.at }
-        // Rings while the phone sleeps too. An exact alarm would need one more permission, for a few minutes' gain.
-        if (next == null) alarms.cancel(alarm)
-        else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at.toEpochMilliseconds(), alarm)
+        // Both kinds ring while the phone sleeps. Android may hold back an inexact one for up to an hour.
+        when {
+            next == null -> alarms.cancel(alarm)
+            alarms.canScheduleExactAlarms() ->
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at.toEpochMilliseconds(), alarm)
+            else -> alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.at.toEpochMilliseconds(), alarm)
+        }
     }
 
     private fun show(announcement: Announcement) {
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Badges and recovery phases", NotificationManager.IMPORTANCE_DEFAULT),
-        )
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
             PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
         }
