@@ -3,6 +3,7 @@ package com.stopsmoking.app.core.i18n
 import com.stopsmoking.app.core.backup.BackupProblem
 import com.stopsmoking.app.core.settings.ThemePreference
 import com.stopsmoking.app.core.streak.Milestone
+import com.stopsmoking.app.feature.smoking.domain.Organ
 import com.stopsmoking.app.feature.smoking.domain.PartOfDay
 import com.stopsmoking.app.feature.smoking.domain.Recovery
 import com.stopsmoking.app.feature.smoking.domain.RecoveryPoint
@@ -124,6 +125,12 @@ abstract class Strings {
     fun of(milestone: Milestone): BadgeText = badges.getValue(milestone.key)
     fun of(point: RecoveryPoint): PhaseText = phases[Recovery.points.indexOf(point)]
 
+    /** Where the title of a phase is about something else, what its text says about this organ. By days. */
+    abstract val organTitles: Map<Organ, Map<Int, String>>
+
+    fun title(point: RecoveryPoint, organ: Organ): String =
+        organTitles[organ]?.get(point.after.inWholeDays.toInt()) ?: of(point).title
+
     abstract val recoveryNote: String
     abstract val recoverySources: String
 
@@ -196,9 +203,12 @@ abstract class Strings {
     abstract val plusOneNote: String
     abstract fun lastCigarette(time: String): String
     abstract val undoRegistration: String
-    abstract val journey: String
-    abstract val ahead: String
-    abstract val journeyNote: String
+    abstract val body: String
+    abstract fun phaseOf(reached: Int, total: Int): String
+    abstract fun of(organ: Organ): String
+    abstract val nextPhase: String
+    abstract fun timeLeft(duration: String): String
+    abstract val bodyNote: String
     abstract val missions: String
     abstract val commit: String
     abstract val commitNote: String

@@ -2,6 +2,7 @@ package com.stopsmoking.app.core.i18n
 
 import com.stopsmoking.app.core.backup.BackupProblem
 import com.stopsmoking.app.core.settings.ThemePreference
+import com.stopsmoking.app.feature.smoking.domain.Organ
 import com.stopsmoking.app.feature.smoking.domain.PartOfDay
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -213,6 +214,11 @@ object French : Strings() {
         ),
     )
 
+    override val organTitles = mapOf(
+        Organ.LUNGS to mapOf(3 to "Respirer peut être plus facile", 14 to "Les poumons fonctionnent mieux"),
+        Organ.HEART to mapOf(1 to "Le risque d'infarctus commence à baisser"),
+    )
+
     override val recoveryNote =
         "Ces durées viennent de recherches menées sur de grands groupes de personnes. Ton corps peut aller plus vite " +
             "ou plus lentement, selon la durée et la quantité de tabac fumé, ton âge et ta santé. Les poumons " +
@@ -292,9 +298,16 @@ object French : Strings() {
     override val plusOneNote = "Tu peux l'annuler pendant 1 heure"
     override fun lastCigarette(time: String) = "Dernière cigarette enregistrée à $time"
     override val undoRegistration = "Annuler l'enregistrement"
-    override val journey = "Ton parcours"
-    override val ahead = "À venir"
-    override val journeyNote = "Durées générales après la dernière cigarette, pas un examen de tes poumons."
+    override val body = "Ton corps"
+    override fun phaseOf(reached: Int, total: Int) = "$reached étapes sur $total"
+    override fun of(organ: Organ) = when (organ) {
+        Organ.LUNGS -> "Poumons"
+        Organ.HEART -> "Cœur"
+        Organ.BRAIN -> "Cerveau"
+    }
+    override val nextPhase = "Prochaine étape"
+    override fun timeLeft(duration: String) = "encore $duration"
+    override val bodyNote = "Durées générales après la dernière cigarette, pas un examen de ton corps."
     override val missions = "Missions du jour"
     override val commit = "M'engager pour aujourd'hui"
     override val commitNote = "Décide une fois, puis tiens bon"

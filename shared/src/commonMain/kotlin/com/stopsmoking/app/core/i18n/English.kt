@@ -2,6 +2,7 @@ package com.stopsmoking.app.core.i18n
 
 import com.stopsmoking.app.core.backup.BackupProblem
 import com.stopsmoking.app.core.settings.ThemePreference
+import com.stopsmoking.app.feature.smoking.domain.Organ
 import com.stopsmoking.app.feature.smoking.domain.PartOfDay
 
 object English : Strings() {
@@ -184,6 +185,11 @@ object English : Strings() {
         ),
     )
 
+    override val organTitles = mapOf(
+        Organ.LUNGS to mapOf(3 to "Breathing may feel easier", 14 to "The lungs work better"),
+        Organ.HEART to mapOf(1 to "Heart attack risk starts to fall"),
+    )
+
     override val recoveryNote =
         "These times come from research on large groups of people. Your own body may be faster or slower, depending on " +
             "how long and how much you smoked, your age and your health. The lungs are drawings of the general " +
@@ -263,9 +269,16 @@ object English : Strings() {
     override val plusOneNote = "You can undo it for 1 hour"
     override fun lastCigarette(time: String) = "Last cigarette registered at $time"
     override val undoRegistration = "Undo registration"
-    override val journey = "Your journey"
-    override val ahead = "Ahead"
-    override val journeyNote = "General times after the last cigarette, not a check-up of your own lungs."
+    override val body = "Your body"
+    override fun phaseOf(reached: Int, total: Int) = "$reached of $total phases"
+    override fun of(organ: Organ) = when (organ) {
+        Organ.LUNGS -> "Lungs"
+        Organ.HEART -> "Heart"
+        Organ.BRAIN -> "Brain"
+    }
+    override val nextPhase = "Next phase"
+    override fun timeLeft(duration: String) = "$duration left"
+    override val bodyNote = "General times after the last cigarette, not a check-up of your own body."
     override val missions = "Today's missions"
     override val commit = "Commit to today"
     override val commitNote = "Decide it once, then keep it"
