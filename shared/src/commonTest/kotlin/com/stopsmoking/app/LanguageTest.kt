@@ -21,6 +21,7 @@ class LanguageTest : PlatformTest() {
             assertEquals(SmokeFreeMilestones.all.map { it.key }, t.badges.keys.toList())
             assertEquals(Recovery.points.size, t.phases.size)
             assertTrue(t.phases.all { it.label.isNotBlank() && it.title.isNotBlank() && it.text.length > 30 })
+            assertEquals(Language.ENGLISH.strings.organTitles.mapValues { it.value.keys }, t.organTitles.mapValues { it.value.keys })
             assertEquals(Language.ENGLISH.strings.motivation.size, t.motivation.size)
             assertEquals(12, (1..12).map { t.month(YearMonth(2027, it)) }.toSet().size)
         }

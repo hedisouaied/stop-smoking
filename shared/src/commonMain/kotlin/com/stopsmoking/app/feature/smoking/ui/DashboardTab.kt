@@ -7,17 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Button
@@ -29,13 +24,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.stopsmoking.app.core.design.CappedFontScale
 import com.stopsmoking.app.core.design.Chip
 import com.stopsmoking.app.core.design.MascotFigure
@@ -43,7 +35,6 @@ import com.stopsmoking.app.core.design.NextMilestone
 import com.stopsmoking.app.core.design.Page
 import com.stopsmoking.app.core.design.Panel
 import com.stopsmoking.app.core.design.PlusOneButton
-import com.stopsmoking.app.core.design.ProgressTrack
 import com.stopsmoking.app.core.design.SectionTitle
 import com.stopsmoking.app.core.design.Space
 import com.stopsmoking.app.core.design.StreakNumber
@@ -52,16 +43,12 @@ import com.stopsmoking.app.core.design.TileGrid
 import com.stopsmoking.app.core.design.UndoRow
 import com.stopsmoking.app.core.design.horizonGlow
 import com.stopsmoking.app.core.design.signals
-import com.stopsmoking.app.core.design.spread
 import com.stopsmoking.app.core.gamification.DailyMission
 import com.stopsmoking.app.core.i18n.LocalStrings
-import com.stopsmoking.app.core.i18n.NONE
 import com.stopsmoking.app.core.i18n.clock
 import com.stopsmoking.app.core.time.lengthOfYear
 import com.stopsmoking.app.core.time.moment
-import com.stopsmoking.app.feature.smoking.domain.Journey
 import com.stopsmoking.app.feature.smoking.domain.lineFor
-import kotlin.time.Duration
 
 @Composable
 fun DashboardTab(
@@ -75,8 +62,7 @@ fun DashboardTab(
 ) {
     Page {
         Hero(state, onStart, onRegister, onUndo)
-        Spacer(Modifier.height(Space.l))
-        JourneyPanel(state)
+        BodySection(state)
         Missions(state, onMission, onBreathe)
         YearSection(state)
         Figures(state, onEditLimit)
@@ -129,60 +115,6 @@ private fun Hero(state: SmokingState, onStart: () -> Unit, onRegister: () -> Uni
             Modifier
                 .align(Alignment.TopEnd)
                 .offset(x = (-6).dp, y = (-18).dp),
-        )
-    }
-}
-
-/** The current point of the timeline and the next two; all thirty are in the timeline of the Badges tab. */
-@Composable
-private fun JourneyPanel(state: SmokingState) {
-    val t = LocalStrings.current
-    val journey = Journey(state.running?.progress?.elapsed ?: Duration.ZERO)
-    Panel {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            Icon(Icons.AutoMirrored.Rounded.TrendingUp, null, Modifier.size(20.dp), tint = MaterialTheme.signals.fresh)
-            Text(
-                t.journey.uppercase(),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.labelLarge.spread(1.2.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Row(Modifier.padding(top = Space.m), horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-            journey.ahead.forEachIndexed { i, (index, point) ->
-                val status = when {
-                    journey.isReached(point) -> t.done
-                    i == 0 -> t.now
-                    else -> t.ahead
-                }
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .semantics(mergeDescendants = true) { stateDescription = status },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    PhaseArt(index, Modifier.fillMaxWidth().widthIn(max = 120.dp).aspectRatio(1f).alpha(if (i == 0) 1f else 0.6f))
-                    ProgressTrack(journey.fraction(point), Modifier.padding(vertical = Space.s))
-                    Text(
-                        t.of(point).title,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (i == 0) MaterialTheme.signals.fresh else MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                    Text(
-                        t.of(point).label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
-        }
-        Text(
-            t.journeyNote,
-            Modifier.padding(top = Space.m),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

@@ -84,6 +84,9 @@ inside it says so in its text.
 | [Cochrane](https://www.cochrane.org/evidence/CD013522_does-stopping-smoking-improve-mental-health) | Mental health after at least 6 weeks |
 | [Psychopharmacology 2013](https://link.springer.com/article/10.1007/s00213-012-2886-7) | Urges at 6 months |
 
+The dashboard shows the same points organ by organ (`BodySection.kt`): lungs, heart and brain. A point lists the organs its text speaks about; one without any only appears in the timeline. The panel shows nothing but
+reached points, time left and recorded cigarettes. It must not show health values: the app measures none.
+
 ## Languages
 
 English, French and Arabic. The app follows the phone until a language is chosen in the settings; for any other language
@@ -109,6 +112,10 @@ one from a backup, does not replay its past.
 All drawn for this app: `lungs.webp`, `badge_*.webp` (one per badge) and `phase_01` to `phase_30.webp` (one per point of
 the timeline). They share a square of 580 units starting at (-34, -50); `Mascot.kt` uses the same outline for locked badges
 and the tab icon, and writes the unit on each medal, because that word depends on the language. `splash_lungs.png` (Android) and `LaunchLogo` (iOS) show the figure at the 160 dp of the loading screen.
+
+`xray_*.webp` are drawn for this app too, without a common square: glowing for the dark theme, `_light` in blue ink for the
+white cards. `xray_smoke` lies over `xray_lungs` and fades with each
+point reached.
 
 ## Privacy
 

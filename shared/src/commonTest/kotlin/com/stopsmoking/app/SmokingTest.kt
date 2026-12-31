@@ -8,6 +8,7 @@ import com.stopsmoking.app.feature.smoking.data.SmokingCategory
 import com.stopsmoking.app.feature.smoking.data.SmokingEvent
 import com.stopsmoking.app.feature.smoking.data.SmokingRepository
 import com.stopsmoking.app.feature.smoking.domain.Journey
+import com.stopsmoking.app.feature.smoking.domain.Organ
 import com.stopsmoking.app.feature.smoking.domain.PartOfDay
 import com.stopsmoking.app.feature.smoking.domain.Recovery
 import com.stopsmoking.app.feature.smoking.domain.SmokeFreeMilestones
@@ -199,12 +200,34 @@ class RecoveryTest {
     }
 
     @Test fun `the journey starts at the first point and stays at the last`() {
-        assertEquals(listOf(0, 1, 2), Journey(Duration.ZERO).ahead.map { it.index })
-        assertEquals(12.hours, Journey(8.hours).ahead.first().value.after)
+        assertEquals(0, Journey(Duration.ZERO).currentIndex)
+        assertEquals(12.hours, Journey(8.hours).next?.after)
         val end = Journey(9000.days)
-        assertEquals(listOf(29), end.ahead.map { it.index })
+        assertEquals(29, end.currentIndex)
+        assertEquals(null, end.next)
         assertEquals(1f, end.fraction(Recovery.points.last()))
         assertEquals(0.5f, Journey(10.hours).fraction(Recovery.points[5]), 0.001f)
+    }
+
+    @Test fun `each organ shows its own points around the next one`() {
+        val start = Journey(Duration.ZERO).of(Organ.LUNGS)
+        assertEquals(listOf(3.days, 14.days, 30.days), start.shown.map { it.after })
+        assertEquals(0, start.reached)
+        val month = Journey(31.days).of(Organ.LUNGS)
+        assertEquals(60.days, month.next?.after)
+        assertEquals(listOf(30.days, 60.days, 90.days), month.shown.map { it.after })
+        for (organ in Organ.entries) {
+            val end = Journey(9000.days).of(organ)
+            assertNull(end.next)
+            assertEquals(end.total, end.reached)
+            assertEquals(3, end.shown.size)
+        }
+    }
+
+    @Test fun `the time left counts hours only near the end`() {
+        assertEquals(9.days, Journey(20.days + 5.hours).timeLeft(Recovery.points[14]))
+        assertEquals(7.hours, Journey(29.days + 17.hours).timeLeft(Recovery.points[14]))
+        assertEquals(Duration.ZERO, Journey(40.days).timeLeft(Recovery.points[14]))
     }
 }
 

@@ -2,6 +2,7 @@ package com.stopsmoking.app.core.i18n
 
 import com.stopsmoking.app.core.backup.BackupProblem
 import com.stopsmoking.app.core.settings.ThemePreference
+import com.stopsmoking.app.feature.smoking.domain.Organ
 import com.stopsmoking.app.feature.smoking.domain.PartOfDay
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
@@ -222,6 +223,11 @@ object Arabic : Strings() {
         ),
     )
 
+    override val organTitles = mapOf(
+        Organ.LUNGS to mapOf(3 to "قد يصبح التنفس أسهل", 14 to "الرئتان تعملان بشكل أفضل"),
+        Organ.HEART to mapOf(1 to "خطر النوبة القلبية يبدأ بالانخفاض"),
+    )
+
     override val recoveryNote =
         "هذه المدد مأخوذة من أبحاث على مجموعات كبيرة من الناس. قد يكون جسمك أسرع أو أبطأ، بحسب مدة التدخين وكميته وعمرك " +
             "وصحتك. رسوم الرئتين تبيّن الاتجاه العام وليست صورة لرئتيك. تنخفض المخاطر، لكن بعض الأضرار، مثل مرض الانسداد " +
@@ -300,9 +306,16 @@ object Arabic : Strings() {
     override val plusOneNote = "يمكنك التراجع خلال ساعة"
     override fun lastCigarette(time: String) = "آخر سيجارة سُجّلت في $time"
     override val undoRegistration = "التراجع عن التسجيل"
-    override val journey = "رحلتك"
-    override val ahead = "قادم"
-    override val journeyNote = "مدد عامة بعد آخر سيجارة، وليست فحصًا لرئتيك."
+    override val body = "جسمك"
+    override fun phaseOf(reached: Int, total: Int) = "$reached من $total مرحلة"
+    override fun of(organ: Organ) = when (organ) {
+        Organ.LUNGS -> "الرئتان"
+        Organ.HEART -> "القلب"
+        Organ.BRAIN -> "الدماغ"
+    }
+    override val nextPhase = "المرحلة التالية"
+    override fun timeLeft(duration: String) = "المتبقي: $duration"
+    override val bodyNote = "مدد عامة بعد آخر سيجارة، وليست فحصًا لجسمك."
     override val missions = "مهام اليوم"
     override val commit = "ألتزم اليوم"
     override val commitNote = "قرّر مرة واحدة، ثم اثبت"

@@ -15,7 +15,7 @@ so ExSmoker updates the old app and keeps its records.
 
 ## Install
 
-Copy `dist/ExSmoker-2.3.0.apk` to the phone, open it in the file manager and allow installs from that source.
+Copy `dist/ExSmoker-2.4.0.apk` to the phone, open it in the file manager and allow installs from that source.
 On Samsung, if it is refused, turn off **Settings > Security and privacy > Auto Blocker** while installing.
 
 To update, install the new file over the old app. Uninstalling deletes the records; export a backup first.
